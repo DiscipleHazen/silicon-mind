@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { soundEngine } from './audio/soundEngine'
 import { ComplexityMap } from './components/ComplexityMap'
+import { ProfileBar } from './components/ProfileBar'
 import {
   SettingsDrawer,
   type TextureMode,
@@ -45,6 +46,7 @@ export default function App() {
   const [activeProfileSlug, setActiveProfileSlug] = useState<string | null>(null)
   const [profileBusy, setProfileBusy] = useState<boolean>(false)
   const [profileError, setProfileError] = useState<string | null>(null)
+  const [profilePopoverOpen, setProfilePopoverOpen] = useState<boolean>(false)
 
   const [mapState, setMapState] = useState<MapState | null>(null)
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null)
@@ -107,6 +109,10 @@ export default function App() {
         )
         const selected = await selectProfile(sorted[0].profile_slug)
         chosenSlug = selected.active_profile_slug
+      } else if (listed.profiles.length === 0) {
+        // Auto-create & select a default zero-PII local Explorer profile on first UI launch
+        const created = await createProfile({ display_name: 'Explorer', select: true })
+        chosenSlug = created.profile.profile_slug
       }
 
       const [freshList, freshMap] = await Promise.all([listProfiles(), getMapState()])
@@ -202,23 +208,27 @@ export default function App() {
     [activeProfileSlug, refreshMapAndNode, screen, activeNodeId],
   )
 
-  const statusClass =
+  const statusDotClass =
     phase === 'connected'
-      ? 'core-status core-status--connected'
+      ? 'status-led status-led--connected'
       : phase === 'error'
-        ? 'core-status core-status--error'
-        : 'core-status'
+        ? 'status-led status-led--error'
+        : 'status-led status-led--connecting'
 
-  const statusLabel =
+  const statusTooltip =
     phase === 'connected'
       ? runtimeMode === 'wasm'
-        ? 'Connected to Silicon Mind C++20 Core (Wasm)'
+        ? 'Connected to Silicon Mind C++20 Core (WebAssembly)'
         : 'Connected to Silicon Mind C++20 Core'
       : phase === 'error'
-        ? 'Core IPC Fault'
+        ? `Core IPC Fault: ${coreError ?? 'Disconnected'}`
         : runtimeMode === 'wasm'
-          ? 'Booting C++20 Wasm Engine...'
+          ? 'Booting C++20 WebAssembly Core...'
           : 'Connecting to C++20 Core...'
+
+  const overallPct = Math.round((mapState?.summary.overall_mastery ?? 0) * 100)
+  const practicedNodes = mapState?.summary.practiced_nodes ?? 0
+  const totalNodes = mapState?.summary.total_nodes ?? 5
 
   return (
     <div className="app-shell">
@@ -226,39 +236,79 @@ export default function App() {
         <div className="hud-left">
           {screen === 'workspace' ? (
             <>
-              <button type="button" className="sm-btn" onClick={handleReturnToAtlas}>
-                ◀ ATLAS
+              <button
+                type="button"
+                className="sm-btn sm-btn--nav"
+                onClick={() => {
+                  soundEngine.play('step_tick')
+                  handleReturnToAtlas()
+                }}
+              >
+                ◀ Atlas
               </button>
-              <span className="hud-divider" aria-hidden="true" />
               {nodeDetail && (
-                <>
+                <div className="hud-node-crumb">
                   <span
                     className={`tier-swatch tier-swatch--${Math.max(0, Math.min(5, nodeDetail.tier))}`}
                     aria-hidden="true"
                   />
                   <span className="hud-node-title">
-                    TIER 0{nodeDetail.tier} // {nodeDetail.subject_name.toUpperCase()} ·{' '}
+                    <span className="hud-node-tier">Tier {nodeDetail.tier}</span>
+                    <span className="hud-node-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="hud-node-subject">{nodeDetail.subject_name}</span>
+                    <span className="hud-node-sep" aria-hidden="true">
+                      ·
+                    </span>
                     <strong>{nodeDetail.title}</strong>
                   </span>
-                </>
+                </div>
               )}
             </>
           ) : (
-            <>
-              <div className="brand-mark" aria-hidden="true">
-                SM
-              </div>
+            <div className="brand-cluster">
+              <span
+                className={statusDotClass}
+                role="status"
+                aria-label={statusTooltip}
+                title={statusTooltip}
+              />
               <h1 className="brand-title">SILICON MIND</h1>
-              <span className="hud-divider" aria-hidden="true" />
-              <span className="hud-context">COMPLEXITY ATLAS // OPEN-ACCESS VERTICAL SLICE</span>
-            </>
+            </div>
           )}
         </div>
 
         <div className="hud-right">
+          <ProfileBar
+            variant="popover"
+            open={profilePopoverOpen}
+            onOpenChange={setProfilePopoverOpen}
+            profiles={profiles}
+            activeSlug={activeProfileSlug}
+            busy={profileBusy}
+            errorMessage={profileError}
+            onSelectProfile={handleSelectProfile}
+            onCreateProfile={handleCreateProfile}
+          />
+
+          {screen === 'atlas' && (
+            <div
+              className="hud-mastery-pill"
+              title={`Overall Mastery: ${overallPct}% (${practicedNodes} of ${totalNodes} nodes practiced)`}
+            >
+              <span className="hud-mastery-label">
+                Mastery {overallPct}% · {practicedNodes}/{totalNodes}
+              </span>
+              <span className="mastery-bar-track" aria-hidden="true">
+                <span className="mastery-bar-fill" style={{ width: `${overallPct}%` }} />
+              </span>
+            </div>
+          )}
+
           {screen === 'workspace' && nodeDetail && (
             <div className="hud-mastery-pill" title="Node Mastery">
-              <span className="hud-mastery-label">MASTERY</span>
+              <span className="hud-mastery-label">Mastery</span>
               <span className="hud-mastery-blocks" aria-hidden="true">
                 {renderMasteryBlocks(nodeDetail.mastery)}
               </span>
@@ -266,27 +316,18 @@ export default function App() {
             </div>
           )}
 
-          {screen === 'atlas' && (
-            <div className={statusClass} role="status" aria-live="polite">
-              <span className="status-led" aria-hidden="true" />
-              <span className="core-status-text">{statusLabel}</span>
-            </div>
-          )}
-
-          <span className="hud-divider" aria-hidden="true" />
-
           <button
             type="button"
-            className={`sm-btn${sfxEnabled ? ' sm-btn--active' : ''}`}
+            className={`sm-btn sm-btn--hud${sfxEnabled ? ' sm-btn--active' : ''}`}
             onClick={() => setSfxEnabled((v) => !v)}
             title={sfxEnabled ? 'Mute Audio Feedback' : 'Enable Audio Feedback'}
           >
-            {sfxEnabled ? 'SFX ON' : 'SFX OFF'}
+            {sfxEnabled ? 'SFX On' : 'SFX Off'}
           </button>
 
           <button
             type="button"
-            className={`sm-btn${settingsOpen ? ' sm-btn--active' : ''}`}
+            className={`sm-btn sm-btn--hud${settingsOpen ? ' sm-btn--active' : ''}`}
             onClick={() => setSettingsOpen((open) => !open)}
             aria-label="Open Settings"
             aria-expanded={settingsOpen}
@@ -324,12 +365,7 @@ export default function App() {
       ) : screen === 'atlas' ? (
         <ComplexityMap
           mapState={mapState}
-          profiles={profiles}
-          activeProfileSlug={activeProfileSlug}
-          profileBusy={profileBusy}
-          profileError={profileError}
-          onSelectProfile={handleSelectProfile}
-          onCreateProfile={handleCreateProfile}
+          themeKey={theme}
           onOpenNode={(nodeId) => void handleOpenNode(nodeId)}
         />
       ) : (
@@ -343,12 +379,8 @@ export default function App() {
           themeKey={theme}
           codeFontSize={codeFontSize}
           activeProfileSlug={activeProfileSlug}
-          profiles={profiles}
-          profileBusy={profileBusy}
-          profileError={profileError}
           onCodeFontSizeChange={setCodeFontSize}
-          onSelectProfile={handleSelectProfile}
-          onCreateProfile={handleCreateProfile}
+          onOpenProfilePopover={() => setProfilePopoverOpen(true)}
           onNavigateNode={(nodeId) => void handleOpenNode(nodeId)}
           onReturnToAtlas={handleReturnToAtlas}
           onExerciseCommitted={() => refreshMapAndNode(activeNodeId)}

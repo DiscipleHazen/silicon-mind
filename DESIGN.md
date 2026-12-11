@@ -1,6 +1,6 @@
-# Silicon Mind — Design System Specification ("Silicon Studio" v2)
+# Silicon Mind — Design System Specification ("Silicon Studio" v2.5 — Tactile 3D Bare-Metal)
 
-Silicon Mind is a tactile, widescreen **computer-systems workstation and interactive learning instrument** built for 1440p and 1080p displays. It combines matte-graphite industrial hardware design (Swiss grid precision + subtle machined textures) with volumetric, interactive 3D computer-hardware visualization and clean, interactive lessons.
+Silicon Mind is a tactile, widescreen **bare-metal computer-systems instrument and interactive learning world** built for 1440p, 1080p, and split-screen displays. It pairs chunky, studio-lit 3D anodized silicon hardware (Pixar / Astro Bot / Portal tactile craft with brushed metal, brass/copper pins, and 3-point softbox reflections) with confident, legible typography and zero-clutter workstation controls.
 
 ---
 
@@ -9,21 +9,25 @@ Silicon Mind is a tactile, widescreen **computer-systems workstation and interac
 Every UI file in `ui/` MUST obey these visual invariants:
 
 ### Required Aesthetic Traits
-- **Machined Surfaces with Subtle Texture:** Neutral dark-graphite tones (`--bg-chassis`, `--bg-panel`, `--bg-recessed`) layered with a subtle micro-dot grid (`--tex-micro-dot`) on workspace canvases and faint brushed-metal grain (`--tex-brushed-grain`) on slim toolbars and splitters.
-- **Crisp Docked Geometry:** Full-bleed tiled workstation panes separated by `1px` hairlines (`--border-hairline`) and draggable splitter rails—never floating rounded SaaS cards.
-- **Compact, Tactile Controls:** Toolbar buttons stay compact (`26px–30px` height, `2px–3px` border radius) with keyboard shortcut hints (`F5`, `F10`) and crisp hover borders.
-- **Disciplined Color Language:** Keep the left lesson/editor calm and high-contrast. Reserve accents strictly for functional meaning:
+- **Studio-Lit Tactile Hardware Surfaces:** Matte-graphite anodized tones (`--bg-chassis`, `--bg-panel`, `--bg-recessed`) paired with warm brass/copper accents (`--accent-brass`, `--accent-copper`), subtle micro-dot grid (`--tex-micro-dot`), brushed metal grain (`--tex-brushed-grain`), and soft grounded elevation shadows (`--shadow-tactile-sm`, `--shadow-tactile-md`, `--shadow-tactile-lg`).
+- **Chunky, Chamfered Geometry:** Full-bleed tiled workstation panes and 3D hardware viewports separated by `1px` hairlines (`--border-hairline`) and draggable splitter rails, using confident tactile radii (`--radius-control: 8px`, `--radius-panel: 10px`, `--radius-card: 12px`) for controls, cards, and popovers.
+- **Confident, Readable Typography:** Never use tiny 10px–12px dashboard micro-text:
+  - App title: `20px–22px` bold (`--app-title-size: 21px`)
+  - Section & panel headers: `18px–20px` bold (`--section-title-size: 19px`)
+  - Body text & inspector details: `15px–16px`, `line-height: 1.5` (`--body-font-size: 15.5px`)
+  - Buttons, badges & controls: `14px–15px` (`--hud-font-size: 14.5px`)
+  - Secondary metadata floor: **never smaller than `13px`** anywhere (`--meta-font-size: 13px`).
+- **Disciplined Color Language:** Keep the lesson/editor and top bar calm and high-contrast. Reserve accents strictly for functional meaning:
   - `--accent-exec` (live executing C++ line, active stack/memory allocation, mastery progress)
-  - `--accent-inspect` (selected/inspected 3D hardware blade, data bus, active tab underline)
+  - `--accent-inspect` (selected/inspected 3D hardware blade or chip, data bus, active tab underline)
   - `--accent-fault` (hardware faults only: integer overflow, dangling pointer, NULL/Guard segfault, cache miss spike)
-Never render body, status, or footer text below 13.5px (var(--hud-font-size) minimum 14px) so labels stay comfortable at 1440p.
 
 ### Explicitly Banned Patterns (Enforced by `scripts/check_design.py`)
-1. **No raw hex/rgb colors** in component `.css`, `.ts`, or `.tsx` files outside `ui/src/styles/tokens.css`. Three.js/Canvas visualizers MUST read live CSS variables via `getComputedStyle(document.documentElement)` so theme switching updates 3D hardware scenes automatically.
+1. **No raw hex/rgb colors** in component `.css`, `.ts`, or `.tsx` files outside `ui/src/styles/tokens.css`. Three.js/Canvas visualizers and `CanvasTexture` helpers MUST read live CSS variables via `getComputedStyle(document.documentElement)` (`themeTokens.ts`) so theme switching updates 3D hardware scenes automatically.
 2. **No glassmorphism** (`backdrop-filter: blur(...)`).
-3. **No neon glow drop shadows** (`box-shadow` with large blur/spread halos on panels or buttons).
-4. **No oversized SaaS rounding** (`border-radius > 4px` on panes, buttons, inputs, or code bays; `50%` is allowed only on tiny status LEDs `<= 10px`).
-5. **No developer/debug clutter in the HUD:** Never render `SYNC ...ms`, `MAPPED`, or compiler vendor labels like `MSVC` in visible lesson/editor chrome. Keep editor metadata minimal (`C++20 · x86-64`), and do not duplicate the executing line number in the bottom action bar when the editor gutter already highlights it.
+3. **No neon glow drop shadows** (`box-shadow` with large centered `0 0 >=5px` bloom halos on panels or buttons; soft grounded elevation shadows via `var(--shadow-tactile-*)` are encouraged).
+4. **No excessive pill/blob rounding on panels or buttons** (`border-radius > 12px` in component CSS outside `tokens.css`; `50%` is allowed only on tiny status LEDs `<= 10px`).
+5. **No developer/debug clutter in the HUD:** Never render `SYNC ...ms`, `MAPPED`, or compiler vendor labels like `MSVC` in visible lesson/editor chrome. Keep editor metadata minimal (`C++20 · x86-64`), and keep the Atlas top bar clean and human-friendly (`SILICON MIND`, connection LED with tooltip, `Profile` popover, `Mastery`, `SFX`, `Settings`).
 6. **No giant orange/gradient CTA buttons** on the left workstation pane.
 
 ---

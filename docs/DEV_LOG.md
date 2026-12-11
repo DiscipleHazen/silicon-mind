@@ -360,3 +360,71 @@
   - `Select-String -Path core\fsrs\*,core\graph\*,core\templates\*,core\storage\*,core\ipc\* -Pattern "webview|windows\.h|sqlite3_exec"` -> PASS (0 leaks)
   - `where.exe emcc emcmake` -> not installed locally on this Windows workstation; Emscripten Wasm compilation, single-threaded hygiene check, and GitHub Pages deployment are configured to execute in GitHub Actions (`.github/workflows/deploy-pages.yml`).
 - **Next Immediate Step:** Commit & push to `main` (with GitHub Pages source set to **GitHub Actions** in repository settings) to execute `.github/workflows/deploy-pages.yml` and verify the live static Wasm showcase + offline `IDBFS` persistence in a browser, then begin **Phase 2**.
+
+---
+
+## Entry #011 — 2026-12-11 — Atlas UI & 3D Bare-Metal Visual Overhaul
+- **Phase / Step:** Post-Wasm Live Browser Visual Polish (Atlas 3D Overhaul & Top-Bar Cleanup)
+- **Files Touched:**
+  - `DESIGN.md` (modified)
+  - `scripts/check_design.py` (modified)
+  - `ui/src/styles/tokens.css`, `ui/src/styles/themeTokens.ts` (modified)
+  - `ui/src/audio/soundEngine.ts` (modified)
+  - `ui/src/components/AtlasScene3D.tsx` (new)
+  - `ui/src/components/ComplexityMap.tsx` (modified)
+  - `ui/src/components/ProfileBar.tsx` (modified)
+  - `ui/src/App.tsx` (modified)
+  - `ui/src/index.css` (modified)
+  - `docs/DEV_LOG.md` (modified)
+- **Summary:**
+  - Updated `DESIGN.md`, `scripts/check_design.py`, `tokens.css`, and `themeTokens.ts` to the tactile bare-metal hardware standard: chunky chamfered radii (`8px` controls / `10px` panels / `12px` cards, linter ceiling raised to `12px`), soft grounded elevation shadows (`--shadow-tactile-*`), studio 3-point lighting & brass/copper/anodized metal tokens across all 4 theme presets, and confident readable typography (`21px` title, `19px–20px` headers, `15px–16px` body at `1.5` line-height, `14px–15px` controls, strict `13px` minimum floor everywhere).
+  - Replaced the flat 2D SVG Atlas tree with a full-bleed Three.js WebGL 3D Complexity Atlas (`ui/src/components/AtlasScene3D.tsx`) featuring `OrbitControls`, `RoundedBoxGeometry` beveled anodized tier platforms with etched PCB `CanvasTexture` decks & brass standoff bus columns, chunky chamfered silicon chip modules with brass perimeter I/O pins and glowing emissive dies, curved `TubeGeometry` (`CatmullRomCurve3`) conduits with scrolling dashed bridge filaments & traveling energy pulses, procedural studio softbox reflections (`RoomEnvironment` + `PMREMGenerator`), `dt`-clamped (`<= 0.05s`) Hooke spring hover/click physics, DPI cap (`<= 2`), `pointer-events: none` collision-avoiding 3D-projected HTML labels (hidden when `z > 1` and clipped inside the viewport), tight automatic camera framing + smooth `Reset View`, `ResizeObserver` reactivity, strict GPU disposal on unmount, and a clean 2D fallback if WebGL fails.
+  - Upgraded `ui/src/audio/soundEngine.ts` with gesture-safe `AudioContext` unlocking, throttled tier-pitched Pixar-style hover chimes (`playHoverChime`), and tactile mechanical click/enter feedback (`playNodeClick`).
+  - Collapsed the 3 stacked header bars into one spacious, responsive `58px` top bar in `App.tsx` + `ProfileBar.tsx` (`variant="popover"`), removing the `SM` badge, `LOCAL SQLITE PROFILE`, `FSRS-6 DUE`, `COMPLEXITY ATLAS // OPEN-ACCESS VERTICAL SLICE`, and `ALL 5 STARTER NODES (NON-LINEAR)` clutter, and replacing the wide connection banner with an understated connection LED with hover tooltip alongside a clean `Profile` popover, `Mastery X% · Y/Z`, `SFX`, and `Settings`.
+  - Upgraded the right-hand Atlas Inspector in `ComplexityMap.tsx` with a draggable vertical splitter (`380px` default, `300px–560px` range), collapse/expand toggle, overflow-proof 2×2 stat cards, wrapping-safe `"Open Lesson →"` CTA button, and bidirectional hover/selection sync with the 3D chips. Kept `core/` C++20 engines completely untouched.
+- **Key Decisions:**
+  - Used `RoomEnvironment` + `THREE.PMREMGenerator` (`scene.environmentIntensity = 0.78`) alongside 3-point studio directional lights so anodized metallic platforms and brass pins gleam naturally instead of appearing flat/dark, while disposing `roomEnvironment`, `pmremGenerator`, and `envRT` cleanly on unmount.
+  - Kept all `CanvasTexture` PCB/die/dash helpers strictly token-driven via `themeTokens.ts` (zero inline hex/`rgba()` literals) so all 4 theme presets propagate live into the 3D Atlas while keeping `check_design.py` at 0 violations.
+  - Updated projected HTML labels via direct DOM element refs in `requestAnimationFrame` with a 2-pass screen-space overlap repulsion pass for smooth 60fps framing without React re-renders.
+- **Verification:**
+  - `npm --prefix ui run typecheck` -> PASS (`tsc -b --noEmit`, 0 errors)
+  - `npm --prefix ui run build` -> PASS (`vite build`, 0 warnings, 0 errors, 185ms; `three-vendor` 602.08 kB, `index.css` 49.49 kB)
+  - `python scripts/validate_content.py` -> PASS (`full jsonschema Draft 2020-12: 5 graph nodes, 5 node file(s), 6 template(s)`)
+  - `python scripts/check_design.py` -> PASS (`19 UI source file(s) conform to DESIGN.md & ui/src/styles/tokens.css`, 0 violations)
+  - `cmake --build build --config Release --parallel` -> PASS (0 warnings, 0 errors, `ui/dist` synced beside `build/bin/Release/silicon_mind.exe`)
+  - `ctest --test-dir build -C Release --output-on-failure` -> PASS (27/27 tests passed, 0.56s)
+  - Font-size floor audit on `ui/src/index.css` -> PASS (`0` rules below `13px`) and `git status --short` -> PASS (`0` files modified under `core/`).
+- **Next Immediate Step:** Visually verify the overhauled 3D Complexity Atlas in a browser (`npm --prefix ui run dev`) or native desktop build (`build\bin\Release\silicon_mind.exe`), confirm theme switching, orbit/hover chimes, Profile popover, and splitter resizing, then deploy/push to GitHub Pages or begin **Phase 2**.
+
+---
+
+## Entry #012 — 2026-12-11 — Workspace (Lesson / Practice / Systems Lens) Tactile Overhaul & KaTeX Template Fixes
+- **Phase / Step:** Post-Wasm Live Browser Visual Polish (Workspace Flow, Hardware Bit Register & Template Hydration Fixes)
+- **Files Touched:**
+  - `content/subjects/discrete_math/templates/tpl_mult_rule_mcq_01.json` (modified)
+  - `content/subjects/digital_logic/templates/tpl_bitwise_mask_mcq_01.json` (modified)
+  - `ui/src/App.tsx`, `ui/src/components/ProfileBar.tsx` (modified)
+  - `ui/src/components/WorkspaceView.tsx`, `ui/src/components/ExerciseWidget.tsx` (modified)
+  - `ui/src/components/visualizers/BitRegisterViewer.tsx`, `ui/src/components/SystemsLensPanel.tsx` (modified)
+  - `ui/src/index.css` (modified)
+  - `docs/DEV_LOG.md` (modified)
+- **Summary:**
+  - Reordered Workspace tabs in `WorkspaceView.tsx` to **`Lesson` -> `Practice` -> `Review Primer`**, opening on **`Lesson`** by default whenever entering a node, adding a chunky **`Start Practice →`** CTA button at the bottom of `Lesson`, and showing the collapsible Review Primer banner only when `review_primer_recommended` is true.
+  - Upgraded the Workspace top bar (`App.tsx`, `ProfileBar.tsx`) with chunky `◀ Atlas`, legible node title, mastery pill, controlled top-bar **`Profile`** popover (available in both Atlas and Workspace), `SFX`, and `Settings`, and added automatic default **`Explorer`** profile creation/selection on first UI launch when zero profiles exist (keeping `--check-ping` / CTest side-effect-free).
+  - Rebuilt `ExerciseWidget.tsx` into a full-height flex layout (`min-height: 0` scrollable center body + pinned `.exercise-footer-dock` bottom action bar) eliminating bottom dead space, replacing the noisy `SEED #... ~45s` banner with a clean **`↻ New Variation`** tooltip button, removing inline `LOCAL SQLITE PROFILE` prompts in favor of a single-line Profile popover fallback button, and turning MCQ options (`A/B/C/D`) & `bug_hunt` lines into chunky keycap/hardware module cards (`16.5px` text, `18.5px` prompt) with Web Audio hover chimes and click feedback.
+  - Upgraded `BitRegisterViewer.tsx` into a studio-lit bare-metal hardware flip-flop switch deck (`52px`-tall beveled bit modules with illuminated top LED bars, `13px` indices, `19px` bold bit values, hover/click audio inspection of `2^i` weights), illuminated `CF`/`OF`/`ZF` status lamps, split primary/secondary recessed hardware LED readouts (`21px` primary value + `13px` secondary note so `HEX`/`DECIMAL` never crowd), and `margin: auto 0` centering inside a `min-height: 0; overflow-y: auto` scroll container so 16-bit registers stay centered while 8-lane 64-bit registers scroll smoothly.
+  - Updated `SystemsLensPanel.tsx` to auto-select the matching bottom Inspector tab (`REGS` for `bit_register_viewer`, `FRAME`/`VMEM` for `memory_stack_grid`) strictly when the active `contextKey` or visualizer type changes—preserving manually chosen tabs (like `BIG-O`) during timeline step scrubbing—alongside chunky segmented Inspector tabs and `38px` transport controls.
+  - Fixed triple-brace LaTeX hydration (`2^{{{total_bits}}}` -> `2^{ {{total_bits}} }`) in `tpl_mult_rule_mcq_01.json` and `tpl_bitwise_mask_mcq_01.json` so `TemplateEngine` hydrates numeric exponents cleanly for KaTeX with zero `core/` changes, and clarified `R_BASE`/`R_WIDE` register snapshots (`0x001F` -> `31 (2^5 = 32 states: 0..31)` and `0x01FF` -> `511 (2^9 = 512 states: 0..511)`).
+- **Key Decisions:**
+  - Spaced outer LaTeX braces (`2^{ {{param}} }`) inside template JSON instead of altering `core/templates/expr_eval.cpp` so all C++20 engines stayed 100% untouched while fixing KaTeX subscript rendering cleanly.
+  - Used `margin: auto 0` on `.bit-viewer` inside a `min-height: 0; overflow-y: auto` flex container (rather than `justify-content: center`) to center 16-bit registers cleanly without ever clipping top lanes of 64-bit registers.
+  - Tracked `(contextKey, visualizer)` refs in `SystemsLensPanel.tsx` so auto-selecting `REGS` vs `FRAME` never overrides a learner's manual tab choice while scrubbing steps inside the same exercise.
+- **Verification:**
+  - `npm --prefix ui run typecheck` -> PASS (`tsc -b --noEmit`, 0 errors)
+  - `npm --prefix ui run build` -> PASS (`vite build`, 0 warnings, 0 errors, 189ms; `index.css` 54.76 kB)
+  - `python scripts/validate_content.py` -> PASS (`full jsonschema Draft 2020-12: 5 graph nodes, 5 node file(s), 6 template(s)`)
+  - `python scripts/check_design.py` -> PASS (`19 UI source file(s) conform to DESIGN.md & ui/src/styles/tokens.css`, 0 violations)
+  - `cmake --build build --config Release --parallel` -> PASS (0 warnings, 0 errors, `ui/dist` synced beside `build/bin/Release/silicon_mind.exe`)
+  - `ctest --test-dir build -C Release --output-on-failure` -> PASS (27/27 tests passed, 0.56s)
+  - `git status --short` -> PASS (`0` files modified under `core/`) & font-size audit on `ui/src/index.css` -> PASS (`0` rules below `13px`).
+- **Next Immediate Step:** Visually verify the end-to-end Atlas -> Lesson -> Practice -> Systems Lens flow in browser/desktop (`build\bin\Release\silicon_mind.exe` or `npm --prefix ui run dev`), confirm clean KaTeX exponents, flip-flop bit switches, and Explorer profile persistence, then commit & push to deploy to GitHub Pages or start **Phase 2**.

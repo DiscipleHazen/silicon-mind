@@ -73,19 +73,44 @@
   --tier-4: #f472b6;
   --tier-5: #fb923c;
 
-  /* Typography Families & Resizable Scales */
+  /* 3D Bare-Metal Studio Hardware & Softbox Lighting Tokens */
+  --bg-atlas-top: #161b24;
+  --bg-atlas-bottom: #0b0e14;
+  --metal-platform: #242b38;
+  --metal-platform-rim: #3b465a;
+  --metal-chip-body: #1d232e;
+  --metal-chip-collar: #353f50;
+  --accent-brass: #d9a85b;
+  --accent-copper: #c97d54;
+  --light-studio-key: #fff0db;
+  --light-studio-fill: #8ec5ff;
+  --light-studio-rim: #c9baff;
+  --light-studio-hemi-sky: #a9c4e6;
+  --light-studio-hemi-ground: #1c1f28;
+
+  /* Typography Families & Confident Legible Scales (minimum 13px everywhere) */
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
-  --lesson-font-size: 16.5px;
-  --lesson-line-height: 1.65;
+  --app-title-size: 21px;
+  --section-title-size: 19px;
+  --body-font-size: 15.5px;
+  --body-line-height: 1.5;
+  --lesson-font-size: 16px;
+  --lesson-line-height: 1.6;
   --editor-font-size: 16px;
   --editor-line-height: 1.55;
-  --hud-font-size: 14px;
+  --hud-font-size: 14.5px;
+  --meta-font-size: 13px;
 
-  /* Disciplined Geometry */
-  --radius-panel: 3px;
-  --radius-control: 2px;
+  /* Tactile Chamfered Geometry & Grounded Studio Elevation */
+  --radius-control: 8px;
+  --radius-panel: 10px;
+  --radius-card: 12px;
   --splitter-size: 8px;
+  --shadow-tactile-sm: 0 2px 6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-tactile-md: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-tactile-lg: 0 12px 28px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-inset-well: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 
   /* Lightweight Machined Surface Textures */
   --tex-micro-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='2' cy='2' r='0.7' fill='%23ffffff' fill-opacity='0.045'/%3E%3C/svg%3E");
@@ -114,6 +139,19 @@
   --seg-stack-surface: #2a2013;
   --seg-heap: #67b7d1;
   --seg-heap-surface: #15252c;
+  --bg-atlas-top: #1a1815;
+  --bg-atlas-bottom: #0c0b0a;
+  --metal-platform: #282522;
+  --metal-platform-rim: #474038;
+  --metal-chip-body: #201e1c;
+  --metal-chip-collar: #3d3731;
+  --accent-brass: #e7b560;
+  --accent-copper: #d18556;
+  --light-studio-key: #ffe8c8;
+  --light-studio-fill: #89bfd4;
+  --light-studio-rim: #f3c181;
+  --light-studio-hemi-sky: #d6c5ae;
+  --light-studio-hemi-ground: #1c1916;
 }
 
 /* Theme Preset 3: Monochrome Lab */
@@ -138,6 +176,19 @@
   --seg-stack-surface: #1f2126;
   --seg-heap: #9ba3b0;
   --seg-heap-surface: #191b20;
+  --bg-atlas-top: #16181c;
+  --bg-atlas-bottom: #090a0c;
+  --metal-platform: #22252b;
+  --metal-platform-rim: #3e434d;
+  --metal-chip-body: #1b1d22;
+  --metal-chip-collar: #343841;
+  --accent-brass: #cfd5df;
+  --accent-copper: #a9b1be;
+  --light-studio-key: #f5f7fa;
+  --light-studio-fill: #adb6c4;
+  --light-studio-rim: #e4e8ef;
+  --light-studio-hemi-sky: #c8ced8;
+  --light-studio-hemi-ground: #17191e;
 }
 
 /* Theme Preset 4: High-Contrast Lab */
@@ -158,6 +209,19 @@
   --accent-exec-soft: #a7f3d0;
   --accent-inspect: #38bdf8;
   --accent-inspect-soft: #e0f2fe;
+  --bg-atlas-top: #0f131c;
+  --bg-atlas-bottom: #05070b;
+  --metal-platform: #1b2230;
+  --metal-platform-rim: #4a5a75;
+  --metal-chip-body: #141a26;
+  --metal-chip-collar: #323e54;
+  --accent-brass: #f2c36b;
+  --accent-copper: #e59363;
+  --light-studio-key: #ffffff;
+  --light-studio-fill: #93d5ff;
+  --light-studio-rim: #a7f3d0;
+  --light-studio-hemi-sky: #cbe4ff;
+  --light-studio-hemi-ground: #0e121a;
 }
 
 /* Texture Toggle Controlled via Settings Menu */

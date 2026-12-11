@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { soundEngine } from '../audio/soundEngine'
 import type {
   BugHuntPayload,
   ExerciseSubmitResult,
   InstantiatedExercise,
   McqOption,
   McqPayload,
-  ProfileSummary,
   RuntimeMode,
 } from '../ipc/types'
 import { MathMarkdown } from './MathMarkdown'
-import { ProfileBar } from './ProfileBar'
 
 export interface ExerciseWidgetProps {
   exercise: InstantiatedExercise | null
+  nodeTier: number
   templateIds: string[]
   activeTemplateId: string | null
   loading: boolean
@@ -25,14 +25,11 @@ export interface ExerciseWidgetProps {
   syncedCppLine: number | undefined
   codeFontSize: number
   activeProfileSlug: string | null
-  profiles: ProfileSummary[]
-  profileBusy: boolean
-  profileError: string | null
+  primerBanner?: ReactNode
   onSelectTemplate: (templateId: string) => void
   onNewSeed: () => void
   onSubmitResponse: (response: Record<string, unknown>, grade: number, hintsUsed: number) => void
-  onSelectProfile: (slug: string) => Promise<void>
-  onCreateProfile: (displayName: string) => Promise<void>
+  onOpenProfilePopover: () => void
   onReturnToAtlas: () => void
 }
 
@@ -52,6 +49,21 @@ function normalizeMcqOption(raw: string | McqOption, idx: number): McqOption {
   }
 }
 
+function formatModeLabel(mode: string): string {
+  switch (mode) {
+    case 'mcq':
+      return 'Multiple Choice'
+    case 'bug_hunt':
+      return 'Bug Hunt'
+    case 'cpp_code':
+      return 'C++20 Sandbox'
+    case 'memory_trace':
+      return 'Memory Trace'
+    default:
+      return mode.replace(/_/g, ' ')
+  }
+}
+
 function formatScheduledDays(days: number): string {
   if (!Number.isFinite(days) || days <= 0) {
     return 'Due soon'
@@ -65,6 +77,7 @@ function formatScheduledDays(days: number): string {
 
 export function ExerciseWidget({
   exercise,
+  nodeTier,
   templateIds,
   activeTemplateId,
   loading,
@@ -77,14 +90,11 @@ export function ExerciseWidget({
   syncedCppLine,
   codeFontSize,
   activeProfileSlug,
-  profiles,
-  profileBusy,
-  profileError,
+  primerBanner,
   onSelectTemplate,
   onNewSeed,
   onSubmitResponse,
-  onSelectProfile,
-  onCreateProfile,
+  onOpenProfilePopover,
   onReturnToAtlas,
 }: ExerciseWidgetProps) {
   const [selectedLine, setSelectedLine] = useState<number | null>(null)
@@ -102,16 +112,20 @@ export function ExerciseWidget({
 
   if (loading) {
     return (
-      <div className="exercise-stage-card">
-        <p className="workstation-note">Instantiating deterministic exercise from C++20 Core...</p>
+      <div className="exercise-layout">
+        <div className="exercise-scroll-body">
+          <p className="workstation-note">Preparing interactive exercise...</p>
+        </div>
       </div>
     )
   }
 
   if (!exercise) {
     return (
-      <div className="exercise-stage-card">
-        <p className="workstation-note">No parameterized exercise template attached to this node yet.</p>
+      <div className="exercise-layout">
+        <div className="exercise-scroll-body">
+          <p className="workstation-note">No interactive exercise attached to this node yet.</p>
+        </div>
       </div>
     )
   }
@@ -153,281 +167,320 @@ export function ExerciseWidget({
   }
 
   return (
-    <div className="exercise-stage">
-      {/* Exercise Meta Strip + Template Selector + Deterministic Seed */}
-      <div className="exercise-meta-bar">
-        <div className="exercise-meta-left">
-          <span className="exercise-mode-badge">{exercise.mode.replace(/_/g, ' ').toUpperCase()}</span>
-          <span className="exercise-seed-tag">SEED #{exercise.seed}</span>
-          <span className="exercise-time-tag">~{exercise.estimated_seconds}s</span>
-        </div>
+    <div className="exercise-layout">
+      {/* Scrollable Center Exercise Body */}
+      <div className="exercise-scroll-body">
+        {primerBanner}
 
-        <div className="exercise-meta-right">
-          {templateIds.length > 1 && (
-            <div className="template-switcher" role="group" aria-label="Node Problem Templates">
-              {templateIds.map((tid, idx) => (
-                <button
-                  key={tid}
-                  type="button"
-                  className={`sm-btn${activeTemplateId === tid ? ' sm-btn--active' : ''}`}
-                  onClick={() => onSelectTemplate(tid)}
-                >
-                  Drill {idx + 1}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <button type="button" className="sm-btn" onClick={onNewSeed} disabled={submitting}>
-            ↺ New Seed
-          </button>
-        </div>
-      </div>
-
-      {/* KaTeX Rendered Problem Prompt */}
-      <div className="exercise-prompt-box">
-        <MathMarkdown text={exercise.prompt_markdown} />
-      </div>
-
-      {/* Mode 1: Bug Hunt — Clickable C++20 Lines synced to Systems Lens */}
-      {exercise.mode === 'bug_hunt' && bugPayload && Array.isArray(bugPayload.cpp_lines) && (
-        <div className="bughunt-editor">
-          <div className="bughunt-header">
-            <span className="bughunt-filename">exercise.cpp</span>
-            <span className="pane-meta">C++20 · x86-64 · Click the faulty line</span>
+        {/* Clean Top Exercise Strip (No raw SEED #... dev clutter) */}
+        <div className="exercise-meta-bar">
+          <div className="exercise-meta-left">
+            <span className="exercise-mode-badge">{formatModeLabel(exercise.mode)}</span>
+            {templateIds.length > 1 && (
+              <div className="template-switcher" role="group" aria-label="Node Problem Templates">
+                {templateIds.map((tid, idx) => (
+                  <button
+                    key={tid}
+                    type="button"
+                    className={`sm-btn sm-btn--subtle${activeTemplateId === tid ? ' sm-btn--active' : ''}`}
+                    onClick={() => {
+                      soundEngine.play('step_tick')
+                      onSelectTemplate(tid)
+                    }}
+                  >
+                    Drill {idx + 1}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div
-            className="bughunt-lines"
-            role="radiogroup"
-            aria-label="Clickable C++20 source lines"
-            style={{ fontSize: `${codeFontSize}px` }}
-          >
-            {bugPayload.cpp_lines.map((lineText, idx) => {
-              const isSelected = selectedLine === idx
-              const isSynced = syncedCppLine === idx
-              const isExpected = submitResult !== null && expectedLines.includes(idx)
+
+          <div className="exercise-meta-right">
+            <button
+              type="button"
+              className="sm-btn sm-btn--subtle"
+              onClick={onNewSeed}
+              disabled={submitting}
+              title={`Generate a new variation (current seed #${exercise.seed} · ~${exercise.estimated_seconds}s)`}
+            >
+              ↻ New Variation
+            </button>
+          </div>
+        </div>
+
+        {/* Large, Confident KaTeX Problem Prompt */}
+        <div className="exercise-prompt-box">
+          <MathMarkdown text={exercise.prompt_markdown} />
+        </div>
+
+        {/* Mode 1: Bug Hunt — Tactile Clickable C++20 Lines synced to Systems Lens */}
+        {exercise.mode === 'bug_hunt' && bugPayload && Array.isArray(bugPayload.cpp_lines) && (
+          <div className="bughunt-editor">
+            <div className="bughunt-header">
+              <span className="bughunt-filename">exercise.cpp</span>
+              <span className="pane-meta">C++20 · x86-64 · Click the faulty line</span>
+            </div>
+            <div
+              className="bughunt-lines"
+              role="radiogroup"
+              aria-label="Clickable C++20 source lines"
+              style={{ fontSize: `${codeFontSize}px` }}
+            >
+              {bugPayload.cpp_lines.map((lineText, idx) => {
+                const isSelected = selectedLine === idx
+                const isSynced = syncedCppLine === idx
+                const isExpected = submitResult !== null && expectedLines.includes(idx)
+                const isWrongChoice =
+                  submitResult !== null && !submitResult.correct && isSelected && !isExpected
+
+                const lineClass = [
+                  'bughunt-line',
+                  isSelected ? 'bughunt-line--selected' : '',
+                  isSynced ? 'bughunt-line--synced' : '',
+                  isExpected ? 'bughunt-line--correct' : '',
+                  isWrongChoice ? 'bughunt-line--wrong' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={submitResult !== null}
+                    className={lineClass}
+                    onMouseEnter={() => {
+                      if (submitResult === null) {
+                        soundEngine.playHoverChime(nodeTier, `line-${idx}`)
+                      }
+                    }}
+                    onClick={() => {
+                      soundEngine.playNodeClick(nodeTier, false)
+                      setSelectedLine(idx)
+                    }}
+                  >
+                    <span className="bughunt-gutter-marker" aria-hidden="true">
+                      {isSynced ? '▶' : isSelected ? '●' : ''}
+                    </span>
+                    <span className="bughunt-lineno">{idx + 1}</span>
+                    <code className="bughunt-code">{lineText}</code>
+                    {isExpected && <span className="bughunt-tag bughunt-tag--fault">ROOT FAULT</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Mode 2: Multiple Choice — Chunky Tactile Keycap Answer Cards */}
+        {exercise.mode === 'mcq' && mcqPayload && Array.isArray(mcqPayload.options) && (
+          <div className="mcq-list" role="radiogroup" aria-label="Answer options">
+            {mcqPayload.options.map((rawOpt, idx) => {
+              const opt = normalizeMcqOption(rawOpt, idx)
+              const isSelected = selectedMcqIndex === idx
+              const isExpected = submitResult !== null && expectedMcqIndex === idx
               const isWrongChoice =
                 submitResult !== null && !submitResult.correct && isSelected && !isExpected
 
-              const lineClass = [
-                'bughunt-line',
-                isSelected ? 'bughunt-line--selected' : '',
-                isSynced ? 'bughunt-line--synced' : '',
-                isExpected ? 'bughunt-line--correct' : '',
-                isWrongChoice ? 'bughunt-line--wrong' : '',
+              const optClass = [
+                'mcq-option',
+                isSelected ? 'mcq-option--selected' : '',
+                isExpected ? 'mcq-option--correct' : '',
+                isWrongChoice ? 'mcq-option--wrong' : '',
               ]
                 .filter(Boolean)
                 .join(' ')
 
               return (
                 <button
-                  key={idx}
+                  key={opt.id ?? idx}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
                   disabled={submitResult !== null}
-                  className={lineClass}
-                  onClick={() => setSelectedLine(idx)}
+                  className={optClass}
+                  onMouseEnter={() => {
+                    if (submitResult === null) {
+                      soundEngine.playHoverChime(nodeTier, `mcq-${idx}`)
+                    }
+                  }}
+                  onClick={() => {
+                    soundEngine.playNodeClick(nodeTier, false)
+                    setSelectedMcqIndex(idx)
+                  }}
                 >
-                  <span className="bughunt-gutter-marker" aria-hidden="true">
-                    {isSynced ? '▶' : isSelected ? '●' : ''}
-                  </span>
-                  <span className="bughunt-lineno">{idx + 1}</span>
-                  <code className="bughunt-code">{lineText}</code>
-                  {isExpected && <span className="bughunt-tag bughunt-tag--fault">ROOT FAULT</span>}
+                  <span className="mcq-label">{opt.label}</span>
+                  <div className="mcq-content">
+                    {opt.text && <MathMarkdown text={opt.text} inline />}
+                    {opt.code && <code className="mcq-code">{opt.code}</code>}
+                  </div>
                 </button>
               )
             })}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Mode 2: Multiple Choice Question */}
-      {exercise.mode === 'mcq' && mcqPayload && Array.isArray(mcqPayload.options) && (
-        <div className="mcq-list" role="radiogroup" aria-label="Answer options">
-          {mcqPayload.options.map((rawOpt, idx) => {
-            const opt = normalizeMcqOption(rawOpt, idx)
-            const isSelected = selectedMcqIndex === idx
-            const isExpected = submitResult !== null && expectedMcqIndex === idx
-            const isWrongChoice =
-              submitResult !== null && !submitResult.correct && isSelected && !isExpected
-
-            const optClass = [
-              'mcq-option',
-              isSelected ? 'mcq-option--selected' : '',
-              isExpected ? 'mcq-option--correct' : '',
-              isWrongChoice ? 'mcq-option--wrong' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')
-
-            return (
-              <button
-                key={opt.id ?? idx}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={submitResult !== null}
-                className={optClass}
-                onClick={() => setSelectedMcqIndex(idx)}
-              >
-                <span className="mcq-label">{opt.label}</span>
-                <div className="mcq-content">
-                  {opt.text && <MathMarkdown text={opt.text} inline />}
-                  {opt.code && <code className="mcq-code">{opt.code}</code>}
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Graceful Web Fallback for Desktop-Only Live C++20 Sandbox Exercises */}
-      {showDesktopSandboxFallback && (
-        <div className="desktop-required-notice" role="status">
-          <div className="desktop-required-head">
-            <span className="desktop-required-badge">Native Desktop Build Required</span>
-            <span className="desktop-required-meta">
-              {runtimeMode === 'wasm' ? 'WASM SHOWCASE // TRACE PLAYBACK MODE' : 'SANDBOX OFFLINE'}
-            </span>
-          </div>
-          <p className="workstation-note">
-            {sandboxFallbackNotice ??
-              'Live C++20 compilation and isolated OS process tracing require the native desktop build. Use the Systems Lens panel on the right to scrub deterministic hardware traces.'}
-          </p>
-        </div>
-      )}
-
-      {/* Progressive Hint Ladder */}
-      {exercise.hint_ladder.length > 0 && (
-        <div className="hint-section">
-          {revealedHints > 0 && (
-            <div className="hint-list">
-              {exercise.hint_ladder.slice(0, revealedHints).map((hint, idx) => (
-                <div key={idx} className="hint-item">
-                  <span className="hint-idx">HINT {idx + 1}</span>
-                  <MathMarkdown text={hint} inline />
-                </div>
-              ))}
+        {/* Graceful Web Fallback for Desktop-Only Live C++20 Sandbox Exercises */}
+        {showDesktopSandboxFallback && (
+          <div className="desktop-required-notice" role="status">
+            <div className="desktop-required-head">
+              <span className="desktop-required-badge">Native Desktop Build Required</span>
+              <span className="desktop-required-meta">
+                {runtimeMode === 'wasm' ? 'Trace Playback Mode' : 'Sandbox Offline'}
+              </span>
             </div>
-          )}
+            <p className="workstation-note">
+              {sandboxFallbackNotice ??
+                'Live C++20 compilation and isolated OS process tracing require the native desktop build. Use the Systems Lens panel on the right to scrub deterministic hardware traces.'}
+            </p>
+          </div>
+        )}
 
-          {submitResult === null && revealedHints < exercise.hint_ladder.length && (
+        {/* Progressive Hint Ladder */}
+        {exercise.hint_ladder.length > 0 && (
+          <div className="hint-section">
+            {revealedHints > 0 && (
+              <div className="hint-list">
+                {exercise.hint_ladder.slice(0, revealedHints).map((hint, idx) => (
+                  <div key={idx} className="hint-item">
+                    <span className="hint-idx">Hint {idx + 1}</span>
+                    <MathMarkdown text={hint} inline />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {submitResult === null && revealedHints < exercise.hint_ladder.length && (
+              <button
+                type="button"
+                className="sm-btn sm-btn--subtle"
+                onClick={() => {
+                  soundEngine.play('step_tick')
+                  setRevealedHints((h) => Math.min(exercise.hint_ladder.length, h + 1))
+                }}
+              >
+                ? Reveal Hint ({revealedHints}/{exercise.hint_ladder.length})
+              </button>
+            )}
+          </div>
+        )}
+
+        {submitError && (
+          <div className="fault-banner" role="alert">
+            {submitError}
+          </div>
+        )}
+
+        {/* Post-Submission Result, FSRS-6 Telemetry & Solution Explanation */}
+        {submitResult !== null && (
+          <div
+            className={`result-panel${submitResult.correct ? ' result-panel--correct' : ' result-panel--wrong'}`}
+            role="status"
+          >
+            <div className="result-panel-head">
+              <span className="result-verdict">
+                {submitResult.correct ? '✓ Verified Correct' : '✕ Fault Detected'}
+              </span>
+              <span className="result-mastery-delta">
+                Node Mastery: <strong>{Math.round(submitResult.node_progress.mastery * 100)}%</strong>
+              </span>
+            </div>
+
+            <p className="result-feedback">{submitResult.feedback}</p>
+
+            <div className="result-explanation">
+              <MathMarkdown text={submitResult.solution_explanation_md} />
+            </div>
+
+            <div className="fsrs-telemetry-strip">
+              <span>
+                Stability: <code>{submitResult.fsrs_card.stability.toFixed(2)}d</code>
+              </span>
+              <span>
+                Difficulty: <code>{submitResult.fsrs_card.difficulty.toFixed(2)}/10</code>
+              </span>
+              <span>
+                Next Review:{' '}
+                <code>{formatScheduledDays(submitResult.review_log.scheduled_days)}</code>
+              </span>
+              <span>
+                Reps: <code>{submitResult.fsrs_card.reps}</code>
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Docked Bottom Action Bar (Eliminates bottom dead space cleanly) */}
+      <footer className="exercise-footer-dock">
+        {submitResult === null ? (
+          !activeProfileSlug ? (
             <button
               type="button"
-              className="sm-btn"
-              onClick={() => setRevealedHints((h) => Math.min(exercise.hint_ladder.length, h + 1))}
+              className="sm-btn sm-btn--exec sm-btn--wide"
+              onClick={onOpenProfilePopover}
             >
-              ? Reveal Hint ({revealedHints}/{exercise.hint_ladder.length})
+              Choose or Create Profile to Save Progress
             </button>
-          )}
-        </div>
-      )}
+          ) : !showDesktopSandboxFallback ? (
+            <div className="exercise-action-bar">
+              <div className="fsrs-grade-picker" role="group" aria-label="Recall Confidence">
+                <span className="fsrs-grade-label">Recall Confidence:</span>
+                {[
+                  { g: 2, label: 'Hard' },
+                  { g: 3, label: 'Good' },
+                  { g: 4, label: 'Easy' },
+                ].map((item) => (
+                  <button
+                    key={item.g}
+                    type="button"
+                    className={`sm-btn sm-btn--grade${selectedGrade === item.g ? ' sm-btn--active' : ''}`}
+                    onClick={() => {
+                      soundEngine.play('step_tick')
+                      setSelectedGrade(item.g)
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
 
-      {/* Guardrail #4: If no local profile exists yet, prompt cleanly inline before exercise.submit */}
-      {!activeProfileSlug && submitResult === null && (
-        <div className="no-profile-guard">
-          <p className="no-profile-guard-msg">
-            Create or select a local SQLite profile below before submitting so FSRS-6 can persist
-            your mastery and illuminate the Complexity Map.
-          </p>
-          <ProfileBar
-            profiles={profiles}
-            activeSlug={activeProfileSlug}
-            busy={profileBusy}
-            compact
-            errorMessage={profileError}
-            onSelectProfile={onSelectProfile}
-            onCreateProfile={onCreateProfile}
-          />
-        </div>
-      )}
-
-      {submitError && (
-        <div className="fault-banner" role="alert">
-          {submitError}
-        </div>
-      )}
-
-      {/* Pre-Submission Action Row */}
-      {submitResult === null && !showDesktopSandboxFallback && (
-        <div className="exercise-action-bar">
-          <div className="fsrs-grade-picker" role="group" aria-label="FSRS-6 Confidence Grade">
-            <span className="fsrs-grade-label">Recall Confidence:</span>
-            {[
-              { g: 2, label: 'Hard' },
-              { g: 3, label: 'Good' },
-              { g: 4, label: 'Easy' },
-            ].map((item) => (
               <button
-                key={item.g}
                 type="button"
-                className={`sm-btn${selectedGrade === item.g ? ' sm-btn--active' : ''}`}
-                onClick={() => setSelectedGrade(item.g)}
+                className="sm-btn sm-btn--exec sm-btn--submit"
+                disabled={!hasSelection || submitting}
+                onClick={handleSubmit}
               >
-                {item.label}
+                {submitting ? 'Grading...' : 'Submit Answer'}
               </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="sm-btn sm-btn--exec"
-            disabled={!hasSelection || !activeProfileSlug || submitting}
-            onClick={handleSubmit}
-          >
-            {submitting ? 'Grading in C++20 Core...' : 'Submit Answer'}
-          </button>
-        </div>
-      )}
-
-      {/* Post-Submission Result, FSRS-6 Telemetry & Solution Explanation */}
-      {submitResult !== null && (
-        <div
-          className={`result-panel${submitResult.correct ? ' result-panel--correct' : ' result-panel--wrong'}`}
-          role="status"
-        >
-          <div className="result-panel-head">
-            <span className="result-verdict">
-              {submitResult.correct ? '✓ VERIFIED CORRECT' : '✕ FAULT DETECTED'}
-            </span>
-            <span className="result-mastery-delta">
-              Node Mastery: <strong>{Math.round(submitResult.node_progress.mastery * 100)}%</strong>
-            </span>
-          </div>
-
-          <p className="result-feedback">{submitResult.feedback}</p>
-
-          <div className="result-explanation">
-            <MathMarkdown text={submitResult.solution_explanation_md} />
-          </div>
-
-          <div className="fsrs-telemetry-strip">
-            <span>
-              FSRS-6 Stability: <code>{submitResult.fsrs_card.stability.toFixed(2)}d</code>
-            </span>
-            <span>
-              Difficulty: <code>{submitResult.fsrs_card.difficulty.toFixed(2)}/10</code>
-            </span>
-            <span>
-              Next Review:{' '}
-              <code>{formatScheduledDays(submitResult.review_log.scheduled_days)}</code>
-            </span>
-            <span>
-              Reps: <code>{submitResult.fsrs_card.reps}</code>
-            </span>
-          </div>
-
-          <div className="result-actions">
-            <button type="button" className="sm-btn" onClick={onNewSeed}>
-              Practice New Seed ↺
+            </div>
+          ) : (
+            <div className="exercise-action-bar">
+              <span className="fsrs-grade-label">
+                Inspect hardware execution steps in the Systems Lens →
+              </span>
+              <button type="button" className="sm-btn" onClick={onReturnToAtlas}>
+                ◀ Return to Atlas
+              </button>
+            </div>
+          )
+        ) : (
+          <div className="exercise-action-bar">
+            <button type="button" className="sm-btn sm-btn--grade" onClick={onNewSeed}>
+              ↻ Practice New Variation
             </button>
-            <button type="button" className="sm-btn sm-btn--exec" onClick={onReturnToAtlas}>
-              ◀ Return to Complexity Map
+            <button
+              type="button"
+              className="sm-btn sm-btn--exec sm-btn--submit"
+              onClick={onReturnToAtlas}
+            >
+              ◀ Return to Atlas
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </footer>
     </div>
   )
 }

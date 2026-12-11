@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Mechanical design-system linter for Silicon Mind ("Silicon Studio" v2).
+"""Mechanical design-system linter for Silicon Mind ("Silicon Studio" v2.5).
 
 Scans ui/src/ and fails with exit code 1 if any file violates DESIGN.md:
   - Raw hex/rgb/rgba colors outside ui/src/styles/tokens.css
   - Glassmorphism (backdrop-filter: blur)
-  - Oversized border-radius (> 4px, excluding 50% tiny LEDs)
-  - Neon glow box-shadows (large blur/spread shadows)
+  - Oversized border-radius (> 12px, excluding 50% tiny LEDs; prefer tokens.css vars)
+  - Neon glow box-shadows (centered 0 0 >=5px bloom halos; grounded tactile shadows allowed)
   - Banned UI clutter strings ("SYNC ...ms", "MSVC", "MAPPED")
 """
 
@@ -57,9 +57,9 @@ def scan_file(path: Path, violations: list[str]) -> None:
 
             for m in RADIUS_PX_RE.finditer(line):
                 px = float(m.group(1))
-                if px > 4.0:
+                if px > 12.0:
                     violations.append(
-                        f"{rel}:{lineno}: border-radius {px:g}px exceeds 4px Silicon Studio max (use var(--radius-panel) or var(--radius-control))"
+                        f"{rel}:{lineno}: border-radius {px:g}px exceeds 12px Silicon Studio max (use var(--radius-control), var(--radius-panel), or var(--radius-card))"
                     )
 
             for pattern, msg in BANNED_LABELS:

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { soundEngine } from '../../audio/soundEngine'
 import type { BitRegisterEntry, SystemsLensSnapshot } from '../../ipc/types'
 
 export interface BitRegisterViewerProps {
@@ -31,6 +32,23 @@ function extractBits(value: bigint, width: number): number[] {
 function byteHex(value: bigint, byteIndex: number): string {
   const byteVal = Number((value >> BigInt(byteIndex * 8)) & 0xffn)
   return byteVal.toString(16).toUpperCase().padStart(2, '0')
+}
+
+/**
+ * Guard #1: Splits values like "31 (2^5 = 32 states: 0..31)" into a crisp primary LED
+ * readout ("31") and a clean secondary note ("2^5 = 32 states: 0..31") so large LED boxes
+ * stay balanced and never overflow.
+ */
+function splitDecimalDisplay(
+  raw: string | undefined,
+  fallback: string,
+): { primary: string; note: string | null } {
+  const text = (raw ?? fallback).trim()
+  const match = text.match(/^([^\s(]+)\s*\((.+)\)$/)
+  if (match) {
+    return { primary: match[1].trim(), note: match[2].trim() }
+  }
+  return { primary: text, note: null }
 }
 
 export function BitRegisterViewer({
@@ -71,10 +89,10 @@ export function BitRegisterViewer({
         const highlightSet = new Set<number>(reg.highlight_bits ?? [])
         const byteCount = Math.ceil(width / 8)
         const isOverflow = Boolean(reg.overflow_flag)
+        const isZero = value === 0n
         const regKey = `reg:${regIdx}`
         const isRegSelected = selectedKey === regKey
 
-        // Count bits changed from previous step
         let changedCount = 0
         if (prevBits) {
           for (let i = 0; i < width; i++) {
@@ -86,6 +104,7 @@ export function BitRegisterViewer({
 
         const activeBit =
           inspectedBit && inspectedBit.regIdx === regIdx ? inspectedBit.bitIdx : null
+        const decDisplay = splitDecimalDisplay(reg.decimal_value, value.toString(10))
 
         return (
           <div
@@ -93,6 +112,7 @@ export function BitRegisterViewer({
             className={`bit-reg-card${isOverflow ? ' bit-reg-card--fault' : ''}${isRegSelected ? ' bit-reg-card--selected' : ''}`}
             onClick={() => onSelectKey(regKey)}
           >
+            {/* Register Module Header + Illuminated ALU Status Lamps */}
             <div className="bit-reg-head">
               <div className="bit-reg-title-group">
                 <span className="bit-reg-label">{reg.label}</span>
@@ -101,43 +121,53 @@ export function BitRegisterViewer({
                 </span>
               </div>
 
-              <div className="bit-alu-flags" aria-label="CPU ALU Flags">
+              <div className="bit-alu-flags" aria-label="CPU ALU Status Lamps">
                 <span
-                  className={`alu-flag${isOverflow ? ' alu-flag--fault' : ''}`}
+                  className={`alu-lamp${isOverflow ? ' alu-lamp--fault' : ''}`}
                   title="Carry Flag (unsigned wraparound)"
                 >
-                  CF={isOverflow ? '1' : '0'}
+                  <span className="alu-lamp-led" aria-hidden="true" />
+                  <span>CF={isOverflow ? '1' : '0'}</span>
                 </span>
                 <span
-                  className={`alu-flag${isOverflow ? ' alu-flag--fault' : ''}`}
+                  className={`alu-lamp${isOverflow ? ' alu-lamp--fault' : ''}`}
                   title="Overflow Flag"
                 >
-                  OF={isOverflow ? '1' : '0'}
+                  <span className="alu-lamp-led" aria-hidden="true" />
+                  <span>OF={isOverflow ? '1' : '0'}</span>
                 </span>
                 <span
-                  className={`alu-flag${value === 0n ? ' alu-flag--exec' : ''}`}
+                  className={`alu-lamp${isZero ? ' alu-lamp--exec' : ''}`}
                   title="Zero Flag"
                 >
-                  ZF={value === 0n ? '1' : '0'}
+                  <span className="alu-lamp-led" aria-hidden="true" />
+                  <span>ZF={isZero ? '1' : '0'}</span>
                 </span>
               </div>
             </div>
 
+            {/* Chunky Recessed Hardware LED Readout Displays */}
             <div className="bit-readout-strip">
-              <div className="bit-readout-cell">
-                <span className="bit-readout-k">HEX</span>
-                <code className={isOverflow ? 'bit-readout-v bit-readout-v--fault' : 'bit-readout-v'}>
+              <div className="bit-led-box">
+                <span className="bit-led-label">HEX</span>
+                <code className={`bit-led-value${isOverflow ? ' bit-led-value--fault' : ''}`}>
                   {reg.hex_value}
                 </code>
               </div>
-              <div className="bit-readout-cell">
-                <span className="bit-readout-k">DECIMAL</span>
-                <code className="bit-readout-v">{reg.decimal_value ?? value.toString(10)}</code>
+
+              <div className="bit-led-box">
+                <span className="bit-led-label">DECIMAL</span>
+                <code className="bit-led-value">{decDisplay.primary}</code>
+                {decDisplay.note && <span className="bit-led-sub">{decDisplay.note}</span>}
               </div>
+
               {changedCount > 0 && (
-                <div className="bit-readout-cell bit-readout-cell--diff">
-                  <span className="bit-readout-k">FLIPPED</span>
-                  <code className="bit-readout-v bit-readout-v--exec">{changedCount} bits</code>
+                <div className="bit-led-box bit-led-box--diff">
+                  <span className="bit-led-label">FLIPPED</span>
+                  <code className="bit-led-value bit-led-value--exec">{changedCount}</code>
+                  <span className="bit-led-sub">
+                    {changedCount === 1 ? 'bit toggled' : 'bits toggled'}
+                  </span>
                 </div>
               )}
             </div>
@@ -149,7 +179,7 @@ export function BitRegisterViewer({
               </div>
             )}
 
-            {/* Byte-lane bit grid (MSB byte at top -> LSB byte at bottom) */}
+            {/* Studio-Lit Hardware Flip-Flop Switch Lanes (MSB top -> LSB bottom) */}
             <div className="bit-lanes" role="group" aria-label={`${reg.label} bit lanes`}>
               {Array.from({ length: byteCount }, (_, idx) => {
                 const byteIdx = byteCount - 1 - idx
@@ -190,13 +220,21 @@ export function BitRegisterViewer({
                             key={bitIdx}
                             type="button"
                             className={cellClasses}
-                            title={`Bit ${bitIdx} = ${bitVal} (weight 2^${bitIdx})`}
+                            title={`Bit ${bitIdx} = ${bitVal} (weight 2^${bitIdx} = ${(1n << BigInt(bitIdx)).toString()})`}
+                            onMouseEnter={() => {
+                              soundEngine.playHoverChime(
+                                bitVal === 1 ? 3 : 1,
+                                `bit-${regIdx}-${bitIdx}`,
+                              )
+                            }}
                             onClick={(e) => {
                               e.stopPropagation()
+                              soundEngine.playNodeClick(bitVal === 1 ? 3 : 1, false)
                               setInspectedBit({ regIdx, bitIdx })
                               onSelectKey(`bit:${regIdx}:${bitIdx}`)
                             }}
                           >
+                            <span className="bit-cell-led" aria-hidden="true" />
                             <span className="bit-cell-idx">{bitIdx}</span>
                             <span className="bit-cell-val">{bitVal}</span>
                           </button>
@@ -215,13 +253,14 @@ export function BitRegisterViewer({
             {activeBit !== null && (
               <div className="bit-inspect-bar">
                 <span>
-                  BIT <strong>#{activeBit}</strong> = <code>{bits[activeBit]}</code>
+                  Bit <strong>#{activeBit}</strong> = <code>{bits[activeBit]}</code>
                 </span>
                 <span>
-                  Weight: <code>2^{activeBit}</code> = <code>{(1n << BigInt(activeBit)).toString()}</code>
+                  Weight: <code>2^{activeBit}</code> ={' '}
+                  <code>{(1n << BigInt(activeBit)).toString()}</code>
                 </span>
                 <span>
-                  Byte lane: <code>B{Math.floor(activeBit / 8)}</code>
+                  Lane: <code>B{Math.floor(activeBit / 8)}</code>
                 </span>
               </div>
             )}

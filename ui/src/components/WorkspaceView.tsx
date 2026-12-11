@@ -7,7 +7,6 @@ import {
   type ExerciseSubmitResult,
   type InstantiatedExercise,
   type NodeDetail,
-  type ProfileSummary,
   type RuntimeMode,
   type SystemsLensSnapshot,
 } from '../ipc/types'
@@ -16,7 +15,7 @@ import { MathMarkdown } from './MathMarkdown'
 import { ReviewPrimerPanel } from './ReviewPrimerPanel'
 import { SystemsLensPanel } from './SystemsLensPanel'
 
-export type LeftWorkspaceTab = 'drills' | 'lesson' | 'primer'
+export type LeftWorkspaceTab = 'lesson' | 'practice' | 'primer'
 
 export interface WorkspaceViewProps {
   nodeDetail: NodeDetail | null
@@ -28,12 +27,8 @@ export interface WorkspaceViewProps {
   themeKey: string
   codeFontSize: number
   activeProfileSlug: string | null
-  profiles: ProfileSummary[]
-  profileBusy: boolean
-  profileError: string | null
   onCodeFontSizeChange: (nextSize: number) => void
-  onSelectProfile: (slug: string) => Promise<void>
-  onCreateProfile: (displayName: string) => Promise<void>
+  onOpenProfilePopover: () => void
   onNavigateNode: (nodeId: string) => void
   onReturnToAtlas: () => void
   onExerciseCommitted: () => Promise<void>
@@ -49,17 +44,14 @@ export function WorkspaceView({
   themeKey,
   codeFontSize,
   activeProfileSlug,
-  profiles,
-  profileBusy,
-  profileError,
   onCodeFontSizeChange,
-  onSelectProfile,
-  onCreateProfile,
+  onOpenProfilePopover,
   onNavigateNode,
   onReturnToAtlas,
   onExerciseCommitted,
 }: WorkspaceViewProps) {
-  const [activeTab, setActiveTab] = useState<LeftWorkspaceTab>('drills')
+  // Always open on Lesson first so learners read the concept before drilling
+  const [activeTab, setActiveTab] = useState<LeftWorkspaceTab>('lesson')
   const [primerBannerOpen, setPrimerBannerOpen] = useState<boolean>(false)
 
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null)
@@ -73,7 +65,7 @@ export function WorkspaceView({
   const [lensSteps, setLensSteps] = useState<SystemsLensSnapshot[]>([])
   const [lensStepIndex, setLensStepIndex] = useState<number>(0)
 
-  const [leftPct, setLeftPct] = useState<number>(64)
+  const [leftPct, setLeftPct] = useState<number>(58)
   const [expandedSide, setExpandedSide] = useState<'none' | 'left' | 'right'>('none')
   const splitContainerRef = useRef<HTMLDivElement | null>(null)
   const exerciseStartMsRef = useRef<number>(Date.now())
@@ -101,12 +93,12 @@ export function WorkspaceView({
     }
   }, [])
 
-  // Whenever node changes, default primer toggle & instantiate first template
+  // Whenever node changes, open on Lesson first & pre-load first template's Systems Lens
   useEffect(() => {
     if (!nodeDetail) {
       return
     }
-    setActiveTab('drills')
+    setActiveTab('lesson')
     setPrimerBannerOpen(nodeDetail.review_primer_recommended)
     const firstTemplate = nodeDetail.template_ids[0] ?? null
     if (firstTemplate) {
@@ -206,7 +198,7 @@ export function WorkspaceView({
     const rect = container.getBoundingClientRect()
     const onMove = (ev: PointerEvent) => {
       const relX = ev.clientX - rect.left
-      const next = Math.max(38, Math.min(76, (relX / rect.width) * 100))
+      const next = Math.max(36, Math.min(72, (relX / rect.width) * 100))
       setLeftPct(next)
     }
     const onUp = () => {
@@ -217,6 +209,13 @@ export function WorkspaceView({
     window.addEventListener('pointerup', onUp)
   }, [])
 
+  const handleSelectTab = (tab: LeftWorkspaceTab) => {
+    if (tab !== activeTab) {
+      soundEngine.play('step_tick')
+      setActiveTab(tab)
+    }
+  }
+
   const activeSnapshot = lensSteps[lensStepIndex] ?? null
   const syncedCppLine = activeSnapshot?.synced_cpp_line
 
@@ -225,44 +224,40 @@ export function WorkspaceView({
       ? 'minmax(0, 1fr)'
       : expandedSide === 'right'
         ? 'minmax(0, 1fr)'
-        : `minmax(0, ${leftPct}%) var(--splitter-size) minmax(340px, ${100 - leftPct}%)`
+        : `minmax(0, ${leftPct}%) var(--splitter-size) minmax(380px, ${100 - leftPct}%)`
 
   return (
-    <main
-      ref={splitContainerRef}
-      className="workspace-split"
-      style={{ gridTemplateColumns }}
-    >
+    <main ref={splitContainerRef} className="workspace-split" style={{ gridTemplateColumns }}>
       {expandedSide !== 'right' && (
         <section className="workstation-left sm-workstation-canvas">
-          <div className="sm-pane-bar">
-            <div className="pane-bar-left" role="tablist" aria-label="Workspace Tabs">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'drills'}
-                className={`pane-tab-btn${activeTab === 'drills' ? ' pane-tab-btn--active' : ''}`}
-                onClick={() => setActiveTab('drills')}
-              >
-                DRILLS
-              </button>
+          <div className="sm-pane-bar sm-pane-bar--workspace">
+            <div className="ws-segmented-tabs" role="tablist" aria-label="Workspace Sections">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'lesson'}
-                className={`pane-tab-btn${activeTab === 'lesson' ? ' pane-tab-btn--active' : ''}`}
-                onClick={() => setActiveTab('lesson')}
+                className={`ws-seg-tab${activeTab === 'lesson' ? ' ws-seg-tab--active' : ''}`}
+                onClick={() => handleSelectTab('lesson')}
               >
-                LESSON
+                Lesson
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'practice'}
+                className={`ws-seg-tab${activeTab === 'practice' ? ' ws-seg-tab--active' : ''}`}
+                onClick={() => handleSelectTab('practice')}
+              >
+                Practice
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'primer'}
-                className={`pane-tab-btn${activeTab === 'primer' ? ' pane-tab-btn--active' : ''}`}
-                onClick={() => setActiveTab('primer')}
+                className={`ws-seg-tab${activeTab === 'primer' ? ' ws-seg-tab--active' : ''}`}
+                onClick={() => handleSelectTab('primer')}
               >
-                REVIEW PRIMER
+                Review Primer
                 {nodeDetail?.review_primer_recommended && (
                   <span className="tab-dot" aria-hidden="true" />
                 )}
@@ -273,7 +268,7 @@ export function WorkspaceView({
               <div className="font-scale-controls" role="group" aria-label="Code font size">
                 <button
                   type="button"
-                  className="sm-btn"
+                  className="sm-btn sm-btn--subtle"
                   onClick={() => onCodeFontSizeChange(Math.max(12, codeFontSize - 1))}
                   title="Decrease code font size (Ctrl+-)"
                 >
@@ -282,7 +277,7 @@ export function WorkspaceView({
                 <span className="font-scale-val">{codeFontSize}px</span>
                 <button
                   type="button"
-                  className="sm-btn"
+                  className="sm-btn sm-btn--subtle"
                   onClick={() => onCodeFontSizeChange(Math.min(28, codeFontSize + 1))}
                   title="Increase code font size (Ctrl+=)"
                 >
@@ -302,67 +297,40 @@ export function WorkspaceView({
             </div>
           </div>
 
-          <div className="pane-scroll">
-            {loadingNode && (
-              <p className="workstation-note">Loading node metadata from C++20 Graph Engine...</p>
-            )}
-            {nodeError && (
-              <div className="fault-banner" role="alert">
-                {nodeError}
-              </div>
-            )}
-
-            {nodeDetail && activeTab === 'drills' && (
-              <div className="pane-section">
-                <ReviewPrimerPanel
-                  node={nodeDetail}
-                  mode="banner"
-                  isOpen={primerBannerOpen}
-                  onToggleOpen={() => setPrimerBannerOpen((o) => !o)}
-                  onNavigateNode={onNavigateNode}
-                />
-
-                <ExerciseWidget
-                  exercise={exercise}
-                  templateIds={nodeDetail.template_ids}
-                  activeTemplateId={activeTemplateId}
-                  loading={loadingExercise}
-                  submitting={submitting}
-                  submitResult={submitResult}
-                  submitError={submitError}
-                  sandboxFallbackNotice={sandboxFallbackNotice}
-                  runtimeMode={runtimeMode}
-                  cppSandboxAvailable={cppSandboxAvailable}
-                  syncedCppLine={syncedCppLine}
-                  codeFontSize={codeFontSize}
-                  activeProfileSlug={activeProfileSlug}
-                  profiles={profiles}
-                  profileBusy={profileBusy}
-                  profileError={profileError}
-                  onSelectTemplate={(tid) => void loadTemplateInstance(tid)}
-                  onNewSeed={() => {
-                    if (activeTemplateId) {
-                      void loadTemplateInstance(activeTemplateId)
-                    }
-                  }}
-                  onSubmitResponse={(resp, grade, hintsUsed) =>
-                    void handleSubmitResponse(resp, grade, hintsUsed)
-                  }
-                  onSelectProfile={onSelectProfile}
-                  onCreateProfile={onCreateProfile}
-                  onReturnToAtlas={onReturnToAtlas}
-                />
-              </div>
-            )}
-
-            {nodeDetail && activeTab === 'lesson' && (
-              <div className="pane-section">
-                <div>
-                  <p className="section-kicker">
-                    TIER 0{nodeDetail.tier} // {nodeDetail.subject_name.toUpperCase()}
-                  </p>
-                  <h2 className="section-title">{nodeDetail.title}</h2>
+          {/* Loading & Node Error states */}
+          {(loadingNode || nodeError) && (
+            <div className="pane-scroll">
+              {loadingNode && (
+                <p className="workstation-note">Loading node metadata from C++20 Graph Engine...</p>
+              )}
+              {nodeError && (
+                <div className="fault-banner" role="alert">
+                  {nodeError}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 1: Lesson (Default Entry View) */}
+          {nodeDetail && activeTab === 'lesson' && (
+            <div className="pane-scroll lesson-scroll">
+              <div className="pane-section">
+                <div className="lesson-hero-header">
+                  <p className="section-kicker">
+                    Tier {nodeDetail.tier} · {nodeDetail.subject_name}
+                  </p>
+                  <h2 className="lesson-hero-title">{nodeDetail.title}</h2>
+                </div>
+
+                {nodeDetail.review_primer_recommended && (
+                  <ReviewPrimerPanel
+                    node={nodeDetail}
+                    mode="banner"
+                    isOpen={primerBannerOpen}
+                    onToggleOpen={() => setPrimerBannerOpen((o) => !o)}
+                    onNavigateNode={onNavigateNode}
+                  />
+                )}
 
                 <div className="lesson-summary-box">
                   <MathMarkdown text={nodeDetail.summary} />
@@ -394,10 +362,7 @@ export function WorkspaceView({
                         {nodeDetail.cpp_reference.big_o_space}
                       </span>
                     </div>
-                    <pre
-                      className="cpp-ref-code"
-                      style={{ fontSize: `${codeFontSize}px` }}
-                    >
+                    <pre className="cpp-ref-code" style={{ fontSize: `${codeFontSize}px` }}>
                       {nodeDetail.cpp_reference.code.split('\n').map((line, idx) => (
                         <div
                           key={idx}
@@ -426,24 +391,75 @@ export function WorkspaceView({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  className="sm-btn sm-btn--exec"
-                  onClick={() => setActiveTab('drills')}
-                >
-                  Practice Interactive Drill →
-                </button>
+                <div className="lesson-cta-row">
+                  <button
+                    type="button"
+                    className="sm-btn sm-btn--exec sm-btn--launch"
+                    onClick={() => {
+                      soundEngine.playNodeClick(nodeDetail.tier, true)
+                      setActiveTab('practice')
+                    }}
+                  >
+                    Start Practice →
+                  </button>
+                </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {nodeDetail && activeTab === 'primer' && (
+          {/* Tab 2: Practice (Full-Height Flex Layout with Docked Bottom Action Bar) */}
+          {nodeDetail && activeTab === 'practice' && (
+            <ExerciseWidget
+              exercise={exercise}
+              nodeTier={nodeDetail.tier}
+              templateIds={nodeDetail.template_ids}
+              activeTemplateId={activeTemplateId}
+              loading={loadingExercise}
+              submitting={submitting}
+              submitResult={submitResult}
+              submitError={submitError}
+              sandboxFallbackNotice={sandboxFallbackNotice}
+              runtimeMode={runtimeMode}
+              cppSandboxAvailable={cppSandboxAvailable}
+              syncedCppLine={syncedCppLine}
+              codeFontSize={codeFontSize}
+              activeProfileSlug={activeProfileSlug}
+              primerBanner={
+                nodeDetail.review_primer_recommended ? (
+                  <ReviewPrimerPanel
+                    node={nodeDetail}
+                    mode="banner"
+                    isOpen={primerBannerOpen}
+                    onToggleOpen={() => setPrimerBannerOpen((o) => !o)}
+                    onNavigateNode={onNavigateNode}
+                  />
+                ) : null
+              }
+              onSelectTemplate={(tid) => void loadTemplateInstance(tid)}
+              onNewSeed={() => {
+                if (activeTemplateId) {
+                  soundEngine.play('step_tick')
+                  void loadTemplateInstance(activeTemplateId)
+                }
+              }}
+              onSubmitResponse={(resp, grade, hintsUsed) =>
+                void handleSubmitResponse(resp, grade, hintsUsed)
+              }
+              onOpenProfilePopover={onOpenProfilePopover}
+              onReturnToAtlas={onReturnToAtlas}
+            />
+          )}
+
+          {/* Tab 3: Review Primer */}
+          {nodeDetail && activeTab === 'primer' && (
+            <div className="pane-scroll">
               <ReviewPrimerPanel
                 node={nodeDetail}
                 mode="full"
                 onNavigateNode={onNavigateNode}
               />
-            )}
-          </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -461,6 +477,7 @@ export function WorkspaceView({
 
       {expandedSide !== 'left' && (
         <SystemsLensPanel
+          contextKey={`${nodeDetail?.id ?? ''}:${activeTemplateId ?? ''}`}
           steps={lensSteps}
           stepIndex={lensStepIndex}
           abi={abi}

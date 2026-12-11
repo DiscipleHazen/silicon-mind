@@ -20,7 +20,7 @@
       "formula": "pow(2, bit_pos)"
     }
   },
-  "prompt_markdown": "You want to **clear** bit `{{bit_pos}}` (weight $2^{{{bit_pos}}} = {{mask_val}}$) of a `uint64_t flags` register in C++20 while leaving all other 63 bits unchanged. Which single-cycle bitwise expression is guaranteed to clear only bit `{{bit_pos}}`?",
+  "prompt_markdown": "You want to **clear** bit `{{bit_pos}}` (weight $2^{ {{bit_pos}} } = {{mask_val}}$) of a `uint64_t flags` register in C++20 while leaving all other 63 bits unchanged. Which single-cycle bitwise expression is guaranteed to clear only bit `{{bit_pos}}`?",
   "payload": {
     "options": [
       {

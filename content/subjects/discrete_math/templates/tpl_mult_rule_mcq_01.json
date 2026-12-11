@@ -46,19 +46,19 @@
       "formula": "pow(2, k + added - 1)"
     }
   },
-  "prompt_markdown": "A hardware status register currently uses `{{k}}` independent binary bits ($2^{{{k}}} = {{states_before}}$ distinct states). If you widen the register by `{{added}}` additional independent bits (to `{{total_bits}}` bits total), how many distinct bit patterns can it encode?",
+  "prompt_markdown": "A hardware status register currently uses `{{k}}` independent binary bits ($2^{ {{k}} } = {{states_before}}$ distinct states). If you widen the register by `{{added}}` additional independent bits (to `{{total_bits}}` bits total), how many distinct bit patterns can it encode?",
   "payload": {
     "options": [
       {
         "id": "opt_a",
         "label": "A",
-        "text": "${{wrong_add}}$ states ($2^{{{k}}} + 2^{{{added}}}$)",
+        "text": "${{wrong_add}}$ states ($2^{ {{k}} } + 2^{ {{added}} }$)",
         "feedback": "Adding independent bits multiplies the state space rather than adding the two capacities."
       },
       {
         "id": "opt_b",
         "label": "B",
-        "text": "${{states_after}}$ states ($2^{{{total_bits}}}$)",
+        "text": "${{states_after}}$ states ($2^{ {{total_bits}} }$)",
         "feedback": "Correct! Each independent bit contributes a factor of 2."
       },
       {
@@ -70,8 +70,8 @@
       {
         "id": "opt_d",
         "label": "D",
-        "text": "${{wrong_one_less}}$ states ($2^{{{total_bits}} - 1}$)",
-        "feedback": "An unsigned register uses all {{total_bits}} bits including the most significant bit, giving $2^{{{total_bits}}}$ patterns."
+        "text": "${{wrong_one_less}}$ states ($2^{ {{total_bits}} - 1 }$)",
+        "feedback": "An unsigned register uses all {{total_bits}} bits including the most significant bit, giving $2^{ {{total_bits}} }$ patterns."
       }
     ],
     "correct_index": 1
@@ -101,16 +101,18 @@
       "bit_register_viewer": {
         "registers": [
           {
-            "label": "R_BASE ({{k}}-bit mask)",
+            "label": "R_BASE (5-bit mask example)",
             "bit_width": 16,
             "encoding": "unsigned",
             "hex_value": "0x001F",
-            "decimal_value": "{{states_before}}",
+            "decimal_value": "31 (2^5 = 32 states: 0..31)",
             "overflow_flag": false,
             "highlight_bits": [
               0,
               1,
-              2
+              2,
+              3,
+              4
             ]
           }
         ]
@@ -135,11 +137,11 @@
         "bit_register_viewer": {
           "registers": [
             {
-              "label": "R_WIDE ({{total_bits}}-bit mask)",
+              "label": "R_WIDE (9-bit mask example)",
               "bit_width": 16,
               "encoding": "unsigned",
               "hex_value": "0x01FF",
-              "decimal_value": "{{states_after}}",
+              "decimal_value": "511 (2^9 = 512 states: 0..511)",
               "overflow_flag": false,
               "highlight_bits": [
                 5,
@@ -157,5 +159,5 @@
     "By the Multiplication Rule, each independent bit has 2 choices (0 or 1).",
     "Multiply the original 2^{{k}} states by 2^{{added}}."
   ],
-  "solution_explanation_md": "By the Multiplication Rule, {{total_bits}} independent binary choices produce $2^{{{k}}} \\times 2^{{{added}}} = 2^{{{total_bits}}} = {{states_after}}$ distinct register bit patterns."
+  "solution_explanation_md": "By the Multiplication Rule, {{total_bits}} independent binary choices produce $2^{ {{k}} } \\times 2^{ {{added}} } = 2^{ {{total_bits}} } = {{states_after}}$ distinct register bit patterns."
 }

@@ -34,6 +34,19 @@ export interface SiliconThemeColors {
   segTextSurface: string
   segGuard: string
   segGuardSurface: string
+  bgAtlasTop: string
+  bgAtlasBottom: string
+  metalPlatform: string
+  metalPlatformRim: string
+  metalChipBody: string
+  metalChipCollar: string
+  accentBrass: string
+  accentCopper: string
+  lightStudioKey: string
+  lightStudioFill: string
+  lightStudioRim: string
+  lightStudioHemiSky: string
+  lightStudioHemiGround: string
   tiers: readonly [string, string, string, string, string, string]
 }
 
@@ -78,6 +91,19 @@ export function readSiliconThemeColors(): SiliconThemeColors {
     segTextSurface: readToken(styles, '--seg-text-surface', 'darkslategray'),
     segGuard: readToken(styles, '--seg-guard', 'salmon'),
     segGuardSurface: readToken(styles, '--seg-guard-surface', 'maroon'),
+    bgAtlasTop: readToken(styles, '--bg-atlas-top', 'darkslategray'),
+    bgAtlasBottom: readToken(styles, '--bg-atlas-bottom', 'black'),
+    metalPlatform: readToken(styles, '--metal-platform', 'darkslategray'),
+    metalPlatformRim: readToken(styles, '--metal-platform-rim', 'slategray'),
+    metalChipBody: readToken(styles, '--metal-chip-body', 'darkslategray'),
+    metalChipCollar: readToken(styles, '--metal-chip-collar', 'slategray'),
+    accentBrass: readToken(styles, '--accent-brass', 'goldenrod'),
+    accentCopper: readToken(styles, '--accent-copper', 'peru'),
+    lightStudioKey: readToken(styles, '--light-studio-key', 'bisque'),
+    lightStudioFill: readToken(styles, '--light-studio-fill', 'lightskyblue'),
+    lightStudioRim: readToken(styles, '--light-studio-rim', 'lavender'),
+    lightStudioHemiSky: readToken(styles, '--light-studio-hemi-sky', 'lightsteelblue'),
+    lightStudioHemiGround: readToken(styles, '--light-studio-hemi-ground', 'darkslategray'),
     tiers: [
       readToken(styles, '--tier-0', 'mediumpurple'),
       readToken(styles, '--tier-1', 'deepskyblue'),
