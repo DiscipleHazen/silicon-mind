@@ -1,0 +1,256 @@
+{
+  "template_id": "tpl_backtrack_stack_mcq_01",
+  "node_id": "cs_theory_algorithms.backtracking_complexity",
+  "intersection_tags": [
+    "cs_theory_algorithms",
+    "discrete_math",
+    "computer_systems"
+  ],
+  "mode": "mcq",
+  "estimated_seconds": 55,
+  "difficulty_base": 4.5,
+  "is_review_warmup_friendly": true,
+  "parameters": {
+    "n": {
+      "type": "int",
+      "min": 5,
+      "max": 8
+    },
+    "leaves": {
+      "type": "expr",
+      "formula": "fact(n)"
+    },
+    "frame_bytes": {
+      "type": "choice",
+      "choices": [
+        48,
+        64
+      ]
+    },
+    "peak_stack_bytes": {
+      "type": "expr",
+      "formula": "n * frame_bytes"
+    }
+  },
+  "prompt_markdown": "An in-place depth-first backtracking function generates all $n! = {{leaves}}$ permutations of an `n = {{n}}` element array, using `{{frame_bytes}}` bytes per call frame. What is the **maximum number of simultaneous call frames** live on the CPU stack (and auxiliary stack space complexity)?",
+  "payload": {
+    "options": [
+      {
+        "id": "opt_fact",
+        "label": "A",
+        "text": "$O(n!)$ — up to `{{leaves}}` simultaneous frames on the call stack",
+        "feedback": "DFS unwinds each completed branch before exploring siblings, so leaves never coexist on the stack."
+      },
+      {
+        "id": "opt_linear",
+        "label": "B",
+        "text": "$O(n)$ — at most `{{n}}` (+1 base) active call frames (~`{{peak_stack_bytes}}` bytes) simultaneously",
+        "feedback": "Correct! Only one root-to-leaf path of depth {{n}} is active on the call stack at any moment."
+      },
+      {
+        "id": "opt_quad",
+        "label": "C",
+        "text": "$O(n^2)$ — one frame per pair of swapped indices",
+        "feedback": "Swaps happen in-place in a loop inside each frame; recursion depth is strictly bounded by {{n}}."
+      },
+      {
+        "id": "opt_const",
+        "label": "D",
+        "text": "$O(1)$ — recursion never allocates additional call frames",
+        "feedback": "Unless tail-call eliminated (impossible here because of the post-recursion swap), each level pushes a new call frame."
+      }
+    ],
+    "correct_index": 1
+  },
+  "systems_lens_binding": {
+    "visualizer": "memory_stack_grid",
+    "mode": "static_steps",
+    "watch_variables": [
+      "depth",
+      "i",
+      "RSP"
+    ],
+    "highlight_overflow": false,
+    "initial_snapshot": {
+      "visualizer": "memory_stack_grid",
+      "title": "Backtracking DFS — Descending to Depth 2 of {{n}}",
+      "step_index": 0,
+      "total_steps": 2,
+      "synced_cpp_line": 10,
+      "accent_tier": 4,
+      "zoom_level": "frame",
+      "abi": "sysv_amd64",
+      "big_o": {
+        "time": "O(n!)",
+        "space": "O(n)",
+        "ops_executed": 2,
+        "bytes_allocated": 128
+      },
+      "annotation": "Each recursive descent pushes one {{frame_bytes}}-byte frame while exploring {{leaves}} total permutation leaves.",
+      "hardware_callout": "Stack grows linearly with depth (O(n)), completely decoupled from factorial leaf count O(n!).",
+      "call_stack_frames": {
+        "lifecycle_stage": "active",
+        "registers": {
+          "RIP": "0x555555555320",
+          "RBP": "0x7FFFFFFFDD40",
+          "RSP": "0x7FFFFFFFDD00",
+          "RDI": "0x555555570040"
+        },
+        "frames": [
+          {
+            "fn": "permute_dfs(depth=0)",
+            "status": "caller_paused",
+            "rbp_addr": "0x7FFFFFFFDDC0",
+            "rsp_addr": "0x7FFFFFFFDD80",
+            "return_addr": "0x555555555410",
+            "return_target_fn": "main()",
+            "saved_rbp": "0x7FFFFFFFDE00",
+            "slots": [
+              {
+                "name": "depth",
+                "type": "size_t",
+                "offset_expr": "[RBP - 8]",
+                "addr": "0x7FFFFFFFDDB8",
+                "size_bytes": 8,
+                "raw_bytes_le": "00 00 00 00 00 00 00 00",
+                "decoded_value": "0",
+                "changed": false
+              },
+              {
+                "name": "i",
+                "type": "size_t",
+                "offset_expr": "[RBP - 16]",
+                "addr": "0x7FFFFFFFDDB0",
+                "size_bytes": 8,
+                "raw_bytes_le": "00 00 00 00 00 00 00 00",
+                "decoded_value": "0",
+                "changed": false
+              }
+            ]
+          },
+          {
+            "fn": "permute_dfs(depth=1)",
+            "status": "active_running",
+            "rbp_addr": "0x7FFFFFFFDD40",
+            "rsp_addr": "0x7FFFFFFFDD00",
+            "return_addr": "0x555555555348",
+            "return_target_fn": "permute_dfs(depth=0)",
+            "saved_rbp": "0x7FFFFFFFDDC0",
+            "slots": [
+              {
+                "name": "depth",
+                "type": "size_t",
+                "offset_expr": "[RBP - 8]",
+                "addr": "0x7FFFFFFFDD38",
+                "size_bytes": 8,
+                "raw_bytes_le": "01 00 00 00 00 00 00 00",
+                "decoded_value": "1",
+                "changed": true,
+                "selected": true
+              },
+              {
+                "name": "i",
+                "type": "size_t",
+                "offset_expr": "[RBP - 16]",
+                "addr": "0x7FFFFFFFDD30",
+                "size_bytes": 8,
+                "raw_bytes_le": "01 00 00 00 00 00 00 00",
+                "decoded_value": "1",
+                "changed": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "reveal_steps": [
+      {
+        "visualizer": "memory_stack_grid",
+        "title": "Backtrack Unwind — O(1) Frame Reuse Keeps Peak Space O(n)",
+        "step_index": 1,
+        "total_steps": 2,
+        "synced_cpp_line": 11,
+        "accent_tier": 4,
+        "zoom_level": "frame",
+        "abi": "sysv_amd64",
+        "big_o": {
+          "time": "O(n!)",
+          "space": "O(n)",
+          "ops_executed": 120,
+          "bytes_allocated": 320
+        },
+        "annotation": "After hitting a leaf at depth {{n}}, frames unwind in O(1) and are overwritten by the next sibling—peak live stack never exceeds {{n}} frames (~{{peak_stack_bytes}} B).",
+        "hardware_callout": "Time = O(n!) across {{leaves}} leaves, yet peak Stack footprint stays O(n) (~{{peak_stack_bytes}} B)!",
+        "call_stack_frames": {
+          "lifecycle_stage": "epilogue",
+          "registers": {
+            "RIP": "0x555555555348",
+            "RBP": "0x7FFFFFFFDDC0",
+            "RSP": "0x7FFFFFFFDD80",
+            "RDI": "0x555555570040"
+          },
+          "frames": [
+            {
+              "fn": "permute_dfs(depth=0)",
+              "status": "active_running",
+              "rbp_addr": "0x7FFFFFFFDDC0",
+              "rsp_addr": "0x7FFFFFFFDD80",
+              "return_addr": "0x555555555410",
+              "return_target_fn": "main()",
+              "saved_rbp": "0x7FFFFFFFDE00",
+              "slots": [
+                {
+                  "name": "depth",
+                  "type": "size_t",
+                  "offset_expr": "[RBP - 8]",
+                  "addr": "0x7FFFFFFFDDB8",
+                  "size_bytes": 8,
+                  "raw_bytes_le": "00 00 00 00 00 00 00 00",
+                  "decoded_value": "0",
+                  "changed": false
+                },
+                {
+                  "name": "i",
+                  "type": "size_t",
+                  "offset_expr": "[RBP - 16]",
+                  "addr": "0x7FFFFFFFDDB0",
+                  "size_bytes": 8,
+                  "raw_bytes_le": "01 00 00 00 00 00 00 00",
+                  "decoded_value": "1 (next sibling)",
+                  "changed": true,
+                  "selected": true
+                }
+              ]
+            },
+            {
+              "fn": "permute_dfs(depth=1) [UNWOUND]",
+              "status": "freed_unzeroed",
+              "rbp_addr": "0x7FFFFFFFDD40",
+              "rsp_addr": "0x7FFFFFFFDD00",
+              "return_addr": "0x555555555348",
+              "return_target_fn": "permute_dfs(depth=0)",
+              "saved_rbp": "0x7FFFFFFFDDC0",
+              "slots": [
+                {
+                  "name": "depth (reusable)",
+                  "type": "size_t",
+                  "offset_expr": "[old RBP - 8]",
+                  "addr": "0x7FFFFFFFDD38",
+                  "size_bytes": 8,
+                  "raw_bytes_le": "01 00 00 00 00 00 00 00",
+                  "decoded_value": "1 (reclaimed)",
+                  "changed": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hint_ladder": [
+    "Time counts total visited nodes across the tree, while stack space counts only the longest simultaneous root-to-leaf call chain.",
+    "At depth `{{n}}`, the base case returns and pops its stack frame before the next sibling starts."
+  ],
+  "solution_explanation_md": "Even though the backtracking tree explores $n! = {{leaves}}$ leaves ($O(n!)$ time), depth-first recursion unwinds and reuses stack frames after each leaf. At most $n = {{n}}$ active recursion frames ($\\approx {{peak_stack_bytes}}$ bytes) coexist on the stack, so auxiliary space is $O(n)$."
+}

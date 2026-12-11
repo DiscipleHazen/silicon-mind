@@ -1,0 +1,57 @@
+{
+  "id": "computer_systems.stack_frames",
+  "title": "64-Bit Call Stack Frames & Virtual Memory Layout",
+  "subject": "computer_systems",
+  "tier": 2,
+  "granularity": "atomic",
+  "estimated_study_minutes": 12,
+  "is_fundamental_theorem": false,
+  "summary": "Inspect how 64-bit function calls push return addresses, link saved RBP frame pointers, align RSP on 16-byte boundaries, and reclaim frames in O(1) without zeroing memory.",
+  "prerequisites": [
+    "digital_logic.bitwise_basics"
+  ],
+  "review_primer": {
+    "recap_bullets": [
+      "A 64-bit process splits virtual memory into Kernel, Stack (grows down), mmap, Heap (grows up), .bss/.data, .rodata, .text, and an unmapped NULL guard page.",
+      "Every function call pushes an 8-byte Return Address, saves the caller's RBP, and reserves aligned local slots below RBP (`[RBP - offset]`).",
+      "Function return restores RSP and RBP in O(1) without zeroing bytes—so returning a pointer to a local stack variable creates a dangling pointer."
+    ],
+    "linked_review_nodes": [
+      {
+        "node_id": "digital_logic.bitwise_basics",
+        "why_it_matters": "Explains 64-bit pointer widths and 16-byte stack alignment masks (`RSP & ~0xF`)."
+      },
+      {
+        "node_id": "discrete_math.permutations_intro",
+        "why_it_matters": "Contrasts iterative O(1) stack usage against recursive O(r) stack-frame growth."
+      }
+    ],
+    "warmup_template_ids": [
+      "tpl_stack_frame_layout_mcq_01"
+    ]
+  },
+  "bridge_edges": [],
+  "readings_md": "When `caller()` invokes `callee()`, the CPU pushes the 8-byte **Return Address** onto the descending call stack and jumps `RIP` into `callee` in `.text`.\n\n1. **Prologue:** `push rbp; mov rbp, rsp; sub rsp, N` links `Saved Old RBP` to the caller's frame and reserves 16-byte-aligned local storage.\n2. **Active:** Local variables live at negative offsets `[RBP - offset]`; contiguous arrays like `int arr[4]` occupy adjacent 4-byte cells.\n3. **Epilogue:** `mov rsp, rbp; pop rbp; ret` reclaims the entire frame in $O(1)$ by moving `RSP` upward—old bytes remain unzeroed until overwritten by the next call.",
+  "real_world_examples": [
+    "Returning `&local` from a C++ function compiles with a warning and produces undefined behavior because the epilogue releases that stack frame immediately.",
+    "Deep unbounded recursion exhausts the fixed OS thread stack (typically 1 MB on Windows, 8 MB on Linux) and hits the Stack Guard Page."
+  ],
+  "cpp_reference": {
+    "code": "#include <cstdint>\n\nint compute_frame(int x) {\n    int arr[4] = {x, x + 1, x + 2, x + 3};\n    int sum = 0;\n    for (int i = 0; i < 4; ++i) {\n        sum += arr[i];\n    }\n    return sum;\n}",
+    "big_o_time": "O(1)",
+    "big_o_space": "O(1)",
+    "explanation": "All locals (arr[4] = 16 bytes, sum = 4 bytes, plus alignment padding) live inside a single 16-byte-aligned stack frame reclaimed in O(1) on return."
+  },
+  "systems_mapping": {
+    "primary_lens": "memory_stack_grid",
+    "secondary_lenses": [
+      "cpu_pipeline_asm"
+    ],
+    "hardware_concept": "Descending 64-bit call stack frames, RBP frame-pointer chaining, 16-byte RSP alignment, and O(1) unzeroed epilogue reclamation.",
+    "memory_or_cpu_layer": "stack"
+  },
+  "template_ids": [
+    "tpl_stack_frame_layout_mcq_01",
+    "tpl_stack_dangling_bug_02"
+  ]
+}

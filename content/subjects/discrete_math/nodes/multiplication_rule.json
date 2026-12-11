@@ -1,0 +1,54 @@
+{
+  "id": "discrete_math.multiplication_rule",
+  "title": "Multiplication Rule & Bit-Width State Spaces",
+  "subject": "discrete_math",
+  "tier": 1,
+  "granularity": "atomic",
+  "estimated_study_minutes": 8,
+  "is_fundamental_theorem": false,
+  "summary": "Count independent sequential choices as products a * b * ... and see how every binary bit doubles a hardware register's addressable state space to 2^k states.",
+  "prerequisites": [],
+  "review_primer": {
+    "recap_bullets": [
+      "Independent stages multiply: choosing from a options then b options yields a * b ordered pairs.",
+      "Binary hardware stores k independent bits, each with 2 states (0 or 1), giving 2^k distinct patterns.",
+      "Nested loops in C++ execute in product time O(a * b) when each inner iteration runs independently."
+    ],
+    "linked_review_nodes": [
+      {
+        "node_id": "digital_logic.bitwise_basics",
+        "why_it_matters": "Shows how each independent bit position contributes a factor of 2 to a register's state space."
+      },
+      {
+        "node_id": "discrete_math.permutations_intro",
+        "why_it_matters": "Extends the Multiplication Rule to shrinking pools without replacement."
+      }
+    ],
+    "warmup_template_ids": [
+      "tpl_mult_rule_mcq_01"
+    ]
+  },
+  "bridge_edges": [],
+  "readings_md": "The **Multiplication Rule** states that if a procedure breaks into $k$ independent stages with $n_1, n_2, \\dots, n_k$ choices respectively, the total number of distinct outcomes is $\\prod_{i=1}^{k} n_i$.\n\nOn silicon hardware, an $m$-bit unsigned register is literally $m$ independent binary choices ($2$ states per bit), yielding $2^m$ unique bit patterns from $0$ to $2^m - 1$. In C++20, a pair of nested loops over $a$ and $b$ independent indices visits exactly $a \\times b$ states in $O(a \\cdot b)$ time.",
+  "real_world_examples": [
+    "An 8-bit byte encodes 2^8 = 256 distinct values; a 32-bit IPv4 address encodes 2^32 = 4,294,967,296 addresses.",
+    "RGB888 pixels combine three independent 8-bit color channels for 256 * 256 * 256 = 16,777,216 colors."
+  ],
+  "cpp_reference": {
+    "code": "#include <cstdint>\n\nuint64_t count_states(uint64_t stages, uint64_t choices_per_stage) {\n    uint64_t total = 1;\n    for (uint64_t i = 0; i < stages; ++i) {\n        total *= choices_per_stage;\n    }\n    return total;\n}",
+    "big_o_time": "O(stages)",
+    "big_o_space": "O(1)",
+    "explanation": "Each loop step multiplies the running state-space product by choices_per_stage inside a single 64-bit register, mirroring 2^k state doubling for binary hardware."
+  },
+  "systems_mapping": {
+    "primary_lens": "bit_register_viewer",
+    "secondary_lenses": [
+      "big_o_plotter"
+    ],
+    "hardware_concept": "Each added bit lane doubles the representable unsigned register state space (2^k states) inside a CPU register.",
+    "memory_or_cpu_layer": "registers"
+  },
+  "template_ids": [
+    "tpl_mult_rule_mcq_01"
+  ]
+}

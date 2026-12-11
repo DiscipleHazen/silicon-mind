@@ -1,0 +1,462 @@
+{
+  "template_id": "tpl_stack_frame_layout_mcq_01",
+  "node_id": "computer_systems.stack_frames",
+  "intersection_tags": [
+    "computer_systems",
+    "digital_logic"
+  ],
+  "mode": "mcq",
+  "estimated_seconds": 60,
+  "difficulty_base": 4.2,
+  "is_review_warmup_friendly": true,
+  "parameters": {
+    "elem_count": {
+      "type": "choice",
+      "choices": [
+        4,
+        8
+      ]
+    },
+    "array_bytes": {
+      "type": "expr",
+      "formula": "elem_count * 4"
+    },
+    "wrong_ptr_bytes": {
+      "type": "expr",
+      "formula": "elem_count * 8"
+    }
+  },
+  "prompt_markdown": "Inside `compute_frame()`, an array `int arr[{{elem_count}}]` is allocated on the 64-bit call stack (where `sizeof(int) == 4`), followed by an 8-byte `Saved Old RBP` and 8-byte `Return Address` above the locals. How many contiguous stack bytes does `arr` occupy, and what happens to those bytes when `compute_frame()` executes `ret`?",
+  "payload": {
+    "options": [
+      {
+        "id": "opt_zeroed",
+        "label": "A",
+        "text": "`{{array_bytes}}` bytes, and the CPU hardware zeroes every byte of the stack frame on `ret`.",
+        "feedback": "The size ({{array_bytes}} B) is right, but x86-64 `ret` does NOT zero stack memory—it only adjusts RSP/RBP in O(1)."
+      },
+      {
+        "id": "opt_reclaimed",
+        "label": "B",
+        "text": "`{{array_bytes}}` contiguous bytes, reclaimed in $O(1)$ by restoring `RSP`/`RBP` without zeroing the old bytes.",
+        "feedback": "Correct! Contiguous locals are freed instantaneously by moving RSP upward; stale bytes persist until overwritten."
+      },
+      {
+        "id": "opt_heap",
+        "label": "C",
+        "text": "`{{wrong_ptr_bytes}}` bytes allocated dynamically on the Heap via `malloc`.",
+        "feedback": "A local `int arr[{{elem_count}}]` lives directly in the Stack segment (4 bytes per `int`), not on the Heap."
+      },
+      {
+        "id": "opt_text",
+        "label": "D",
+        "text": "`{{array_bytes}}` bytes stored inside the read-only `.text` code segment.",
+        "feedback": "`.text` is mapped R-X (read/execute only) under W^X; mutable locals live in the RW- Stack segment."
+      }
+    ],
+    "correct_index": 1
+  },
+  "systems_lens_binding": {
+    "visualizer": "memory_stack_grid",
+    "mode": "static_steps",
+    "watch_variables": [
+      "arr",
+      "sum",
+      "RSP",
+      "RBP"
+    ],
+    "highlight_overflow": false,
+    "initial_snapshot": {
+      "visualizer": "memory_stack_grid",
+      "title": "Active Call Frame — compute_frame() Prologue & Locals",
+      "step_index": 0,
+      "total_steps": 2,
+      "synced_cpp_line": 4,
+      "accent_tier": 2,
+      "zoom_level": "frame",
+      "abi": "sysv_amd64",
+      "big_o": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "ops_executed": 4,
+        "bytes_allocated": 32
+      },
+      "annotation": "Prologue links Saved Old RBP to main() and reserves 16-byte aligned locals including contiguous int arr[4] ({{array_bytes}} B).",
+      "hardware_callout": "RSP is 16-byte aligned (0x7FFFFFFFDDA0); W^X enforces RW- on Stack and R-X on .text.",
+      "process_vmem": {
+        "wx_enforced": true,
+        "aslr_enabled": true,
+        "segments": [
+          {
+            "id": "kernel",
+            "label": "Kernel Space",
+            "permissions": "Ring 0",
+            "growth_direction": "fixed",
+            "addr_range": "0xFFFF800000000000+",
+            "active": false,
+            "summary": "OS kernel, page tables, syscall handlers"
+          },
+          {
+            "id": "stack",
+            "label": "Call Stack",
+            "permissions": "RW-",
+            "growth_direction": "down",
+            "addr_range": "0x7FFFFFFFDDA0–E000",
+            "active": true,
+            "slide_out": true,
+            "summary": "main() -> compute_frame() active frame"
+          },
+          {
+            "id": "mmap",
+            "label": "Shared Libs / mmap",
+            "permissions": "Varies",
+            "growth_direction": "down",
+            "addr_range": "0x7F0000000000",
+            "active": false,
+            "summary": "Mapped runtime libraries & anonymous pages"
+          },
+          {
+            "id": "heap",
+            "label": "Heap",
+            "permissions": "RW-",
+            "growth_direction": "up",
+            "addr_range": "0x555555570000",
+            "active": false,
+            "summary": "Dynamic allocations (std::vector payloads)"
+          },
+          {
+            "id": "bss",
+            "label": ".bss / .data",
+            "permissions": "RW-",
+            "growth_direction": "fixed",
+            "addr_range": "0x555555558000",
+            "active": false,
+            "summary": "Static & global mutable variables"
+          },
+          {
+            "id": "rodata",
+            "label": ".rodata",
+            "permissions": "R--",
+            "growth_direction": "fixed",
+            "addr_range": "0x555555556000",
+            "active": false,
+            "summary": "String literals & const tables"
+          },
+          {
+            "id": "text",
+            "label": ".text",
+            "permissions": "R-X",
+            "growth_direction": "fixed",
+            "addr_range": "0x555555555140",
+            "active": true,
+            "summary": "Compiled x86-64 machine instructions (RIP)"
+          },
+          {
+            "id": "null_guard",
+            "label": "NULL / Guard",
+            "permissions": "---",
+            "growth_direction": "fixed",
+            "addr_range": "0x0000000000000000",
+            "active": false,
+            "summary": "Unmapped zero page (SIGSEGV trap)"
+          }
+        ],
+        "pointer_arcs": [
+          {
+            "from_segment": "stack",
+            "from_symbol": "Return Addr",
+            "to_segment": "text",
+            "to_addr": "0x555555555188",
+            "label": "ret -> main()+0x28",
+            "dangling": false
+          }
+        ]
+      },
+      "call_stack_frames": {
+        "lifecycle_stage": "active",
+        "registers": {
+          "RIP": "0x55555555515C",
+          "RBP": "0x7FFFFFFFDDC0",
+          "RSP": "0x7FFFFFFFDDA0",
+          "RAX": "0x000000000000002A",
+          "RDI": "0x000000000000000A"
+        },
+        "frames": [
+          {
+            "fn": "main()",
+            "status": "caller_paused",
+            "rbp_addr": "0x7FFFFFFFDE00",
+            "rsp_addr": "0x7FFFFFFFDDD0",
+            "return_addr": "0x7F0000029D90",
+            "return_target_fn": "__libc_start_main",
+            "saved_rbp": "0x7FFFFFFFDE40",
+            "alignment_padding_bytes": 0,
+            "slots": [
+              {
+                "name": "result",
+                "type": "int",
+                "offset_expr": "[RBP - 4]",
+                "addr": "0x7FFFFFFFDDFC",
+                "size_bytes": 4,
+                "raw_bytes_le": "00 00 00 00",
+                "decoded_value": "0",
+                "changed": false
+              }
+            ]
+          },
+          {
+            "fn": "compute_frame(int x)",
+            "status": "active_running",
+            "rbp_addr": "0x7FFFFFFFDDC0",
+            "rsp_addr": "0x7FFFFFFFDDA0",
+            "return_addr": "0x555555555188",
+            "return_target_fn": "main()",
+            "saved_rbp": "0x7FFFFFFFDE00",
+            "shadow_space_bytes": 32,
+            "alignment_padding_bytes": 12,
+            "saved_regs": [
+              "RBX"
+            ],
+            "slots": [
+              {
+                "name": "arr[4]",
+                "type": "int[4]",
+                "offset_expr": "[RBP - 16]",
+                "addr": "0x7FFFFFFFDDB0",
+                "size_bytes": 16,
+                "raw_bytes_le": "0A 00 00 00 0B 00 00 00",
+                "decoded_value": "{10, 11, 12, 13}",
+                "changed": true,
+                "selected": true,
+                "contiguous_elements": [
+                  {
+                    "index": 0,
+                    "addr": "0x7FFFFFFFDDB0",
+                    "raw_bytes_le": "0A 00 00 00",
+                    "decoded_value": "10",
+                    "changed": true
+                  },
+                  {
+                    "index": 1,
+                    "addr": "0x7FFFFFFFDDB4",
+                    "raw_bytes_le": "0B 00 00 00",
+                    "decoded_value": "11",
+                    "changed": true
+                  },
+                  {
+                    "index": 2,
+                    "addr": "0x7FFFFFFFDDB8",
+                    "raw_bytes_le": "0C 00 00 00",
+                    "decoded_value": "12",
+                    "changed": false
+                  },
+                  {
+                    "index": 3,
+                    "addr": "0x7FFFFFFFDDBC",
+                    "raw_bytes_le": "0D 00 00 00",
+                    "decoded_value": "13",
+                    "changed": false
+                  }
+                ]
+              },
+              {
+                "name": "sum",
+                "type": "int",
+                "offset_expr": "[RBP - 20]",
+                "addr": "0x7FFFFFFFDDAC",
+                "size_bytes": 4,
+                "raw_bytes_le": "2E 00 00 00",
+                "decoded_value": "46",
+                "changed": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "reveal_steps": [
+      {
+        "visualizer": "memory_stack_grid",
+        "title": "Epilogue — O(1) Frame Reclamation (Unzeroed Bytes)",
+        "step_index": 1,
+        "total_steps": 2,
+        "synced_cpp_line": 8,
+        "accent_tier": 2,
+        "zoom_level": "frame",
+        "abi": "sysv_amd64",
+        "big_o": {
+          "time": "O(1)",
+          "space": "O(1)",
+          "ops_executed": 7,
+          "bytes_allocated": 0
+        },
+        "annotation": "`mov rsp, rbp; pop rbp; ret` moves RSP back to main()'s frame in O(1). The old {{array_bytes}} B of arr remain physically unzeroed below RSP.",
+        "hardware_callout": "Instant O(1) stack free: zero memory writes needed—but any pointer into the freed frame is now dangling!",
+        "process_vmem": {
+          "wx_enforced": true,
+          "aslr_enabled": true,
+          "segments": [
+            {
+              "id": "kernel",
+              "label": "Kernel Space",
+              "permissions": "Ring 0",
+              "growth_direction": "fixed",
+              "addr_range": "0xFFFF800000000000+",
+              "active": false
+            },
+            {
+              "id": "stack",
+              "label": "Call Stack",
+              "permissions": "RW-",
+              "growth_direction": "down",
+              "addr_range": "0x7FFFFFFFDDD0–E000",
+              "active": true,
+              "slide_out": true,
+              "summary": "RSP popped back to main(); child frame reclaimed"
+            },
+            {
+              "id": "mmap",
+              "label": "Shared Libs / mmap",
+              "permissions": "Varies",
+              "growth_direction": "down",
+              "addr_range": "0x7F0000000000",
+              "active": false
+            },
+            {
+              "id": "heap",
+              "label": "Heap",
+              "permissions": "RW-",
+              "growth_direction": "up",
+              "addr_range": "0x555555570000",
+              "active": false
+            },
+            {
+              "id": "bss",
+              "label": ".bss / .data",
+              "permissions": "RW-",
+              "growth_direction": "fixed",
+              "addr_range": "0x555555558000",
+              "active": false
+            },
+            {
+              "id": "rodata",
+              "label": ".rodata",
+              "permissions": "R--",
+              "growth_direction": "fixed",
+              "addr_range": "0x555555556000",
+              "active": false
+            },
+            {
+              "id": "text",
+              "label": ".text",
+              "permissions": "R-X",
+              "growth_direction": "fixed",
+              "addr_range": "0x555555555188",
+              "active": true
+            },
+            {
+              "id": "null_guard",
+              "label": "NULL / Guard",
+              "permissions": "---",
+              "growth_direction": "fixed",
+              "addr_range": "0x0000000000000000",
+              "active": false
+            }
+          ],
+          "pointer_arcs": []
+        },
+        "call_stack_frames": {
+          "lifecycle_stage": "epilogue",
+          "registers": {
+            "RIP": "0x555555555188",
+            "RBP": "0x7FFFFFFFDE00",
+            "RSP": "0x7FFFFFFFDDD0",
+            "RAX": "0x000000000000002E",
+            "RDI": "0x000000000000000A"
+          },
+          "frames": [
+            {
+              "fn": "main()",
+              "status": "active_running",
+              "rbp_addr": "0x7FFFFFFFDE00",
+              "rsp_addr": "0x7FFFFFFFDDD0",
+              "return_addr": "0x7F0000029D90",
+              "return_target_fn": "__libc_start_main",
+              "saved_rbp": "0x7FFFFFFFDE40",
+              "alignment_padding_bytes": 0,
+              "slots": [
+                {
+                  "name": "result",
+                  "type": "int",
+                  "offset_expr": "[RBP - 4]",
+                  "addr": "0x7FFFFFFFDDFC",
+                  "size_bytes": 4,
+                  "raw_bytes_le": "2E 00 00 00",
+                  "decoded_value": "46 (from RAX)",
+                  "changed": true
+                }
+              ]
+            },
+            {
+              "fn": "compute_frame(int x) [FREED]",
+              "status": "freed_unzeroed",
+              "rbp_addr": "0x7FFFFFFFDDC0",
+              "rsp_addr": "0x7FFFFFFFDDA0",
+              "return_addr": "0x555555555188",
+              "return_target_fn": "main()",
+              "saved_rbp": "0x7FFFFFFFDE00",
+              "alignment_padding_bytes": 12,
+              "slots": [
+                {
+                  "name": "arr[4] (stale)",
+                  "type": "int[4]",
+                  "offset_expr": "[old RBP - 16]",
+                  "addr": "0x7FFFFFFFDDB0",
+                  "size_bytes": 16,
+                  "raw_bytes_le": "0A 00 00 00 0B 00 00 00",
+                  "decoded_value": "{10, 11, 12, 13} (unzeroed!)",
+                  "changed": true,
+                  "contiguous_elements": [
+                    {
+                      "index": 0,
+                      "addr": "0x7FFFFFFFDDB0",
+                      "raw_bytes_le": "0A 00 00 00",
+                      "decoded_value": "10 (stale)",
+                      "changed": true
+                    },
+                    {
+                      "index": 1,
+                      "addr": "0x7FFFFFFFDDB4",
+                      "raw_bytes_le": "0B 00 00 00",
+                      "decoded_value": "11 (stale)",
+                      "changed": false
+                    },
+                    {
+                      "index": 2,
+                      "addr": "0x7FFFFFFFDDB8",
+                      "raw_bytes_le": "0C 00 00 00",
+                      "decoded_value": "12 (stale)",
+                      "changed": false
+                    },
+                    {
+                      "index": 3,
+                      "addr": "0x7FFFFFFFDDBC",
+                      "raw_bytes_le": "0D 00 00 00",
+                      "decoded_value": "13 (stale)",
+                      "changed": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hint_ladder": [
+    "Each `int` on x86-64 takes 4 contiguous bytes, so `elem_count * 4` = {{array_bytes}} bytes.",
+    "Think about why stack allocation/deallocation is O(1): the CPU only moves RSP and RBP."
+  ],
+  "solution_explanation_md": "`int arr[{{elem_count}}]` occupies ${{elem_count}} \\times 4 = {{array_bytes}}$ contiguous bytes inside the active call frame. During the function epilogue (`mov rsp, rbp; pop rbp; ret`), the frame is reclaimed in $O(1)$ simply by restoring `RSP` and `RBP`—the old bytes are left unzeroed until overwritten."
+}

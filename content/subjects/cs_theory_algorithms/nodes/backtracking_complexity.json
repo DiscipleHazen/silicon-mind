@@ -1,0 +1,55 @@
+{
+  "id": "cs_theory_algorithms.backtracking_complexity",
+  "title": "Backtracking Search Trees & O(n!) Call-Stack Depth",
+  "subject": "cs_theory_algorithms",
+  "tier": 4,
+  "granularity": "atomic",
+  "estimated_study_minutes": 12,
+  "is_fundamental_theorem": false,
+  "summary": "Separate time complexity O(n * n!) from auxiliary stack-space complexity O(n) when recursively generating permutations via depth-first backtracking.",
+  "prerequisites": [],
+  "review_primer": {
+    "recap_bullets": [
+      "A permutation backtracking tree has n! leaves, so visiting every permutation requires factorial time.",
+      "Depth-first search (DFS) reuses call-stack memory as branches unwind—only one root-to-leaf path of length n is live on the stack at any instant.",
+      "Therefore recursive permutation generation uses O(n) stack frames (O(n) space) even though total work is O(n * n!) time."
+    ],
+    "linked_review_nodes": [
+      {
+        "node_id": "discrete_math.permutations_intro",
+        "why_it_matters": "Proves there are n! ordered arrangements at the leaves of the permutation search tree."
+      },
+      {
+        "node_id": "computer_systems.stack_frames",
+        "why_it_matters": "Shows how each active recursion level pushes one call frame and unwinds it in O(1) on backtrack."
+      }
+    ],
+    "warmup_template_ids": [
+      "tpl_backtrack_stack_mcq_01"
+    ]
+  },
+  "bridge_edges": [],
+  "readings_md": "Generating all permutations of $n$ elements by swapping in-place explores a search tree with branching factor $n, n-1, \\dots, 1$ and $n!$ leaves.\n\n- **Time Complexity:** $O(n \\cdot n!)$ when emitting each length-$n$ permutation.\n- **Auxiliary Stack Space:** Because DFS unwinds each completed branch before exploring the next sibling, at most $n + 1$ call frames coexist on the 64-bit call stack simultaneously—so space stays $O(n)$, never $O(n!)$.",
+  "real_world_examples": [
+    "SAT/CSP solvers and N-Queens backtracking run in O(n) stack memory while pruning exponential search spaces.",
+    "Game-tree minimax search keeps stack depth bounded by ply depth d (O(d) frames) despite b^d evaluated positions."
+  ],
+  "cpp_reference": {
+    "code": "#include <utility>\n#include <vector>\n\nvoid permute_dfs(std::vector<int>& a, size_t depth, uint64_t& leaves) {\n    if (depth == a.size()) {\n        ++leaves;\n        return;\n    }\n    for (size_t i = depth; i < a.size(); ++i) {\n        std::swap(a[depth], a[i]);\n        permute_dfs(a, depth + 1, leaves);\n        std::swap(a[depth], a[i]);\n    }\n}",
+    "big_o_time": "O(n!)",
+    "big_o_space": "O(n)",
+    "explanation": "In-place swaps avoid copying the vector; recursion depth is bounded by a.size(), capping simultaneous stack frames at O(n)."
+  },
+  "systems_mapping": {
+    "primary_lens": "memory_stack_grid",
+    "secondary_lenses": [
+      "graph_tree_canvas",
+      "big_o_plotter"
+    ],
+    "hardware_concept": "Peak call-stack depth equals DFS tree height O(n) because stack frames unwind in O(1) on each backtrack.",
+    "memory_or_cpu_layer": "stack"
+  },
+  "template_ids": [
+    "tpl_backtrack_stack_mcq_01"
+  ]
+}

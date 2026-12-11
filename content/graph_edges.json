@@ -1,0 +1,211 @@
+{
+  "version": "1.0.0",
+  "access_mode": "open_nonlinear",
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "Formal Foundations",
+      "color": "#A78BFA"
+    },
+    {
+      "tier": 1,
+      "name": "Mathematical Bedrock",
+      "color": "#38BDF8"
+    },
+    {
+      "tier": 2,
+      "name": "Silicon & Hardware",
+      "color": "#34D399"
+    },
+    {
+      "tier": 3,
+      "name": "Execution & Machines",
+      "color": "#FBBF24"
+    },
+    {
+      "tier": 4,
+      "name": "Theory & Information",
+      "color": "#F472B6"
+    },
+    {
+      "tier": 5,
+      "name": "Simulation & Worlds",
+      "color": "#FB923C"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "first_order_logic",
+      "name": "First-Order Logic",
+      "tier": 0
+    },
+    {
+      "id": "philosophy_epistemology",
+      "name": "Philosophy & Epistemology",
+      "tier": 0
+    },
+    {
+      "id": "philosophy_computation",
+      "name": "Philosophy of Computation",
+      "tier": 0
+    },
+    {
+      "id": "algebra_cs_physics",
+      "name": "Algebra for CS & Physics",
+      "tier": 1
+    },
+    {
+      "id": "discrete_math",
+      "name": "Discrete Mathematics",
+      "tier": 1
+    },
+    {
+      "id": "linear_algebra",
+      "name": "Linear Algebra",
+      "tier": 1
+    },
+    {
+      "id": "calculus",
+      "name": "Calculus",
+      "tier": 1
+    },
+    {
+      "id": "probability_theory",
+      "name": "Probability Theory",
+      "tier": 1
+    },
+    {
+      "id": "digital_logic",
+      "name": "Digital Logic & Boolean Algebra",
+      "tier": 2
+    },
+    {
+      "id": "computer_systems",
+      "name": "Computer Systems",
+      "tier": 2
+    },
+    {
+      "id": "numerical_analysis",
+      "name": "Numerical Analysis & IEEE 754",
+      "tier": 2
+    },
+    {
+      "id": "operating_systems",
+      "name": "Operating Systems",
+      "tier": 3
+    },
+    {
+      "id": "automata_compilers",
+      "name": "Automata, Formal Languages & Compilers",
+      "tier": 3
+    },
+    {
+      "id": "concurrency_parallel",
+      "name": "Concurrency & Parallel Systems",
+      "tier": 3
+    },
+    {
+      "id": "cs_theory_algorithms",
+      "name": "CS Theory & Algorithms",
+      "tier": 4
+    },
+    {
+      "id": "computational_math",
+      "name": "Computational Mathematics",
+      "tier": 4
+    },
+    {
+      "id": "statistics",
+      "name": "Statistics",
+      "tier": 4
+    },
+    {
+      "id": "information_theory",
+      "name": "Information Theory",
+      "tier": 4
+    },
+    {
+      "id": "kolmogorov_complexity",
+      "name": "Kolmogorov Complexity",
+      "tier": 4
+    },
+    {
+      "id": "physics",
+      "name": "Physics",
+      "tier": 5
+    },
+    {
+      "id": "computer_graphics",
+      "name": "Computer Graphics",
+      "tier": 5
+    },
+    {
+      "id": "graphics_engines",
+      "name": "Graphics Engines",
+      "tier": 5
+    }
+  ],
+  "nodes": [
+    {
+      "id": "discrete_math.multiplication_rule",
+      "subject": "discrete_math",
+      "tier": 1,
+      "status": "ready",
+      "file": "content/subjects/discrete_math/nodes/multiplication_rule.json"
+    },
+    {
+      "id": "discrete_math.permutations_intro",
+      "subject": "discrete_math",
+      "tier": 1,
+      "status": "ready",
+      "file": "content/subjects/discrete_math/nodes/permutations_intro.json"
+    },
+    {
+      "id": "digital_logic.bitwise_basics",
+      "subject": "digital_logic",
+      "tier": 2,
+      "status": "ready",
+      "file": "content/subjects/digital_logic/nodes/bitwise_basics.json"
+    },
+    {
+      "id": "computer_systems.stack_frames",
+      "subject": "computer_systems",
+      "tier": 2,
+      "status": "ready",
+      "file": "content/subjects/computer_systems/nodes/stack_frames.json"
+    },
+    {
+      "id": "cs_theory_algorithms.backtracking_complexity",
+      "subject": "cs_theory_algorithms",
+      "tier": 4,
+      "status": "ready",
+      "file": "content/subjects/cs_theory_algorithms/nodes/backtracking_complexity.json"
+    }
+  ],
+  "edges": [
+    {
+      "from": "discrete_math.multiplication_rule",
+      "to": "discrete_math.permutations_intro",
+      "kind": "prerequisite",
+      "relation": "ordered selection without replacement"
+    },
+    {
+      "from": "digital_logic.bitwise_basics",
+      "to": "computer_systems.stack_frames",
+      "kind": "prerequisite",
+      "relation": "word width & memory addressing"
+    },
+    {
+      "from": "discrete_math.permutations_intro",
+      "to": "computer_systems.stack_frames",
+      "kind": "bridge",
+      "relation": "iterative O(1) stack vs recursive O(r) stack frames & 64-bit overflow"
+    },
+    {
+      "from": "discrete_math.permutations_intro",
+      "to": "cs_theory_algorithms.backtracking_complexity",
+      "kind": "bridge",
+      "relation": "O(n!) permutation search tree explosion"
+    }
+  ]
+}

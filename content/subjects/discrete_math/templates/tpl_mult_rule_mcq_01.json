@@ -1,0 +1,161 @@
+{
+  "template_id": "tpl_mult_rule_mcq_01",
+  "node_id": "discrete_math.multiplication_rule",
+  "intersection_tags": [
+    "discrete_math",
+    "digital_logic",
+    "computer_systems"
+  ],
+  "mode": "mcq",
+  "estimated_seconds": 45,
+  "difficulty_base": 3.0,
+  "is_review_warmup_friendly": true,
+  "parameters": {
+    "k": {
+      "type": "int",
+      "min": 3,
+      "max": 6
+    },
+    "added": {
+      "type": "int",
+      "min": 2,
+      "max": 4
+    },
+    "total_bits": {
+      "type": "expr",
+      "formula": "k + added"
+    },
+    "states_before": {
+      "type": "expr",
+      "formula": "pow(2, k)"
+    },
+    "states_after": {
+      "type": "expr",
+      "formula": "pow(2, k + added)"
+    },
+    "wrong_add": {
+      "type": "expr",
+      "formula": "pow(2, k) + pow(2, added)"
+    },
+    "wrong_linear": {
+      "type": "expr",
+      "formula": "2 * (k + added)"
+    },
+    "wrong_one_less": {
+      "type": "expr",
+      "formula": "pow(2, k + added - 1)"
+    }
+  },
+  "prompt_markdown": "A hardware status register currently uses `{{k}}` independent binary bits ($2^{{{k}}} = {{states_before}}$ distinct states). If you widen the register by `{{added}}` additional independent bits (to `{{total_bits}}` bits total), how many distinct bit patterns can it encode?",
+  "payload": {
+    "options": [
+      {
+        "id": "opt_a",
+        "label": "A",
+        "text": "${{wrong_add}}$ states ($2^{{{k}}} + 2^{{{added}}}$)",
+        "feedback": "Adding independent bits multiplies the state space rather than adding the two capacities."
+      },
+      {
+        "id": "opt_b",
+        "label": "B",
+        "text": "${{states_after}}$ states ($2^{{{total_bits}}}$)",
+        "feedback": "Correct! Each independent bit contributes a factor of 2."
+      },
+      {
+        "id": "opt_c",
+        "label": "C",
+        "text": "${{wrong_linear}}$ states ($2 \\times {{total_bits}}$)",
+        "feedback": "Each bit doubles the entire existing state space; growth is exponential ($2^b$), not linear ($2b$)."
+      },
+      {
+        "id": "opt_d",
+        "label": "D",
+        "text": "${{wrong_one_less}}$ states ($2^{{{total_bits}} - 1}$)",
+        "feedback": "An unsigned register uses all {{total_bits}} bits including the most significant bit, giving $2^{{{total_bits}}}$ patterns."
+      }
+    ],
+    "correct_index": 1
+  },
+  "systems_lens_binding": {
+    "visualizer": "bit_register_viewer",
+    "mode": "static_steps",
+    "watch_variables": [
+      "mask"
+    ],
+    "highlight_overflow": false,
+    "initial_snapshot": {
+      "visualizer": "bit_register_viewer",
+      "title": "Base Register Width ({{k}} Active Bits)",
+      "step_index": 0,
+      "total_steps": 2,
+      "synced_cpp_line": 2,
+      "accent_tier": 1,
+      "big_o": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "ops_executed": 1,
+        "bytes_allocated": 2
+      },
+      "annotation": "With {{k}} independent bits, each lane can be 0 or 1: total patterns = 2^{{k}} = {{states_before}}.",
+      "hardware_callout": "Lower {{k}} flip-flops active inside a 16-bit hardware register slice.",
+      "bit_register_viewer": {
+        "registers": [
+          {
+            "label": "R_BASE ({{k}}-bit mask)",
+            "bit_width": 16,
+            "encoding": "unsigned",
+            "hex_value": "0x001F",
+            "decimal_value": "{{states_before}}",
+            "overflow_flag": false,
+            "highlight_bits": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    "reveal_steps": [
+      {
+        "visualizer": "bit_register_viewer",
+        "title": "Widened Register ({{total_bits}} Active Bits)",
+        "step_index": 1,
+        "total_steps": 2,
+        "synced_cpp_line": 4,
+        "accent_tier": 1,
+        "big_o": {
+          "time": "O(1)",
+          "space": "O(1)",
+          "ops_executed": 2,
+          "bytes_allocated": 2
+        },
+        "annotation": "Appending {{added}} independent bits multiplies the previous {{states_before}} states by 2^{{added}}, reaching {{states_after}} total patterns.",
+        "hardware_callout": "Every new bit lane doubles addressable hardware states: 2^({{k}} + {{added}}) = {{states_after}}.",
+        "bit_register_viewer": {
+          "registers": [
+            {
+              "label": "R_WIDE ({{total_bits}}-bit mask)",
+              "bit_width": 16,
+              "encoding": "unsigned",
+              "hex_value": "0x01FF",
+              "decimal_value": "{{states_after}}",
+              "overflow_flag": false,
+              "highlight_bits": [
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hint_ladder": [
+    "By the Multiplication Rule, each independent bit has 2 choices (0 or 1).",
+    "Multiply the original 2^{{k}} states by 2^{{added}}."
+  ],
+  "solution_explanation_md": "By the Multiplication Rule, {{total_bits}} independent binary choices produce $2^{{{k}}} \\times 2^{{{added}}} = 2^{{{total_bits}}} = {{states_after}}$ distinct register bit patterns."
+}

@@ -1,0 +1,185 @@
+/* ==========================================================================
+   Silicon Mind — Master Design Tokens ("Silicon Studio" v2)
+   Single source of truth for all colors, textures, radii, and 3D hardware hues.
+   Do NOT hardcode hex/rgb colors outside this file.
+   Three.js scenes MUST read these tokens via getComputedStyle(document.documentElement).
+   ========================================================================== */
+
+:root,
+[data-theme="silicon-studio"] {
+  /* Core Matte Graphite Surfaces */
+  --bg-chassis: #111316;
+  --bg-panel: #15181d;
+  --bg-toolbar: #171a1f;
+  --bg-elevated: #1c2027;
+  --bg-control: #20242c;
+  --bg-control-hover: #282d37;
+  --bg-recessed: #0d0f12;
+  --bg-viewport-3d: #080a0d;
+  --bg-gutter: #12151a;
+
+  /* Structural Hairlines & Splitters */
+  --border-hairline: #282c34;
+  --border-subtle: #22262e;
+  --border-control: #363c47;
+  --border-control-hover: #4b5363;
+  --splitter-bg: #191c22;
+  --splitter-grip: #6e7685;
+
+  /* High-Legibility Typography Ink */
+  --text-primary: #f0f2f5;
+  --text-secondary: #b5bcc9;
+  --text-muted: #7d8594;
+  --text-faint: #5b6270;
+  --text-code: #d4d8e0;
+
+  /* Functional Semantic Accents */
+  --accent-exec: #45b89e;
+  --accent-exec-soft: #9fe7d5;
+  --accent-exec-bg: rgba(69, 184, 158, 0.14);
+  --accent-exec-surface: #182d2a;
+
+  --accent-inspect: #38bdf8;
+  --accent-inspect-soft: #bae6fd;
+  --accent-inspect-bg: rgba(56, 189, 248, 0.14);
+  --accent-inspect-surface: #132a38;
+
+  /* Hardware Faults ONLY (Overflow, UB, Cache Miss Spike, Segfault) */
+  --accent-fault: #f06548;
+  --accent-fault-soft: #ffb8a8;
+  --accent-fault-bg: rgba(240, 101, 72, 0.16);
+
+  /* 3D Virtual Memory Segment Hardware Material Accents */
+  --seg-kernel: #c9a3b1;
+  --seg-kernel-surface: #1f171c;
+  --seg-stack: #45b89e;
+  --seg-stack-surface: #13312c;
+  --seg-mmap: #8c93a0;
+  --seg-mmap-surface: #161920;
+  --seg-heap: #38bdf8;
+  --seg-heap-surface: #112838;
+  --seg-static: #b5bcc9;
+  --seg-static-surface: #171b23;
+  --seg-text: #7dd3fc;
+  --seg-text-surface: #122636;
+  --seg-guard: #f08b78;
+  --seg-guard-surface: #231315;
+
+  /* Complexity Hierarchy Tier Accents (3D Atlas & Badges) */
+  --tier-0: #a78bfa;
+  --tier-1: #38bdf8;
+  --tier-2: #45b89e;
+  --tier-3: #eab308;
+  --tier-4: #f472b6;
+  --tier-5: #fb923c;
+
+  /* Typography Families & Resizable Scales */
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --lesson-font-size: 16.5px;
+  --lesson-line-height: 1.65;
+  --editor-font-size: 16px;
+  --editor-line-height: 1.55;
+  --hud-font-size: 14px;
+
+  /* Disciplined Geometry */
+  --radius-panel: 3px;
+  --radius-control: 2px;
+  --splitter-size: 8px;
+
+  /* Lightweight Machined Surface Textures */
+  --tex-micro-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='2' cy='2' r='0.7' fill='%23ffffff' fill-opacity='0.045'/%3E%3C/svg%3E");
+  --tex-brushed-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='4'%3E%3Cline x1='0' y1='1' x2='24' y2='1' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1'/%3E%3Cline x1='0' y1='3' x2='24' y2='3' stroke='%23000000' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Theme Preset 2: Oscilloscope Amber */
+[data-theme="oscilloscope-amber"] {
+  --bg-chassis: #121315;
+  --bg-panel: #17181b;
+  --bg-toolbar: #1a1b1f;
+  --bg-elevated: #212328;
+  --bg-control: #25282e;
+  --bg-control-hover: #2e323a;
+  --bg-recessed: #0e0f11;
+  --bg-viewport-3d: #0a0b0d;
+  --accent-exec: #e59a3c;
+  --accent-exec-soft: #f6c989;
+  --accent-exec-bg: rgba(229, 154, 60, 0.15);
+  --accent-exec-surface: #2d2215;
+  --accent-inspect: #67b7d1;
+  --accent-inspect-soft: #b8e1ee;
+  --accent-inspect-bg: rgba(103, 183, 209, 0.14);
+  --accent-inspect-surface: #17272e;
+  --seg-stack: #e59a3c;
+  --seg-stack-surface: #2a2013;
+  --seg-heap: #67b7d1;
+  --seg-heap-surface: #15252c;
+}
+
+/* Theme Preset 3: Monochrome Lab */
+[data-theme="monochrome-lab"] {
+  --bg-chassis: #0f1012;
+  --bg-panel: #141518;
+  --bg-toolbar: #18191d;
+  --bg-elevated: #1e2025;
+  --bg-control: #23252b;
+  --bg-control-hover: #2c2f36;
+  --bg-recessed: #0a0b0d;
+  --bg-viewport-3d: #08080a;
+  --accent-exec: #e6e8ec;
+  --accent-exec-soft: #ffffff;
+  --accent-exec-bg: rgba(230, 232, 236, 0.12);
+  --accent-exec-surface: #25272d;
+  --accent-inspect: #9ba3b0;
+  --accent-inspect-soft: #d7dce4;
+  --accent-inspect-bg: rgba(155, 163, 176, 0.14);
+  --accent-inspect-surface: #1f2228;
+  --seg-stack: #d7dce4;
+  --seg-stack-surface: #1f2126;
+  --seg-heap: #9ba3b0;
+  --seg-heap-surface: #191b20;
+}
+
+/* Theme Preset 4: High-Contrast Lab */
+[data-theme="high-contrast"] {
+  --bg-chassis: #08090b;
+  --bg-panel: #0e1014;
+  --bg-toolbar: #12151b;
+  --bg-elevated: #181c24;
+  --bg-control: #1d222c;
+  --bg-control-hover: #282f3d;
+  --bg-recessed: #050608;
+  --bg-viewport-3d: #040507;
+  --border-hairline: #3b4252;
+  --border-control: #525c70;
+  --text-primary: #ffffff;
+  --text-secondary: #d8dee9;
+  --accent-exec: #34d399;
+  --accent-exec-soft: #a7f3d0;
+  --accent-inspect: #38bdf8;
+  --accent-inspect-soft: #e0f2fe;
+}
+
+/* Texture Toggle Controlled via Settings Menu */
+[data-textures="off"] {
+  --tex-micro-dot: none;
+  --tex-brushed-grain: none;
+}
+
+.sm-workstation-canvas {
+  background-color: var(--bg-chassis);
+  background-image: var(--tex-micro-dot);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.sm-toolbar {
+  background-color: var(--bg-toolbar);
+  background-image: var(--tex-brushed-grain);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.sm-splitter {
+  background-color: var(--splitter-bg);
+  border-color: var(--border-hairline);
+}

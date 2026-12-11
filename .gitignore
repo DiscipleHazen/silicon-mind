@@ -1,0 +1,27 @@
+# C++ / CMake builds
+build/
+build-wasm/
+out/
+*.exe
+*.obj
+*.pdb
+*.ilk
+
+# Node / Vite UI & generated Wasm artifacts
+ui/node_modules/
+ui/dist/
+ui/public/wasm/
+
+# Local SQLite profiles, backups & secrets
+data/
+*.sqlite*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & OS clutter
+__pycache__/
+.DS_Store
+Thumbs.db

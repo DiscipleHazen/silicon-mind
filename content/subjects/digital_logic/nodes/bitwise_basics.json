@@ -1,0 +1,54 @@
+{
+  "id": "digital_logic.bitwise_basics",
+  "title": "Bitwise Masks, Shifts & Register Width",
+  "subject": "digital_logic",
+  "tier": 2,
+  "granularity": "atomic",
+  "estimated_study_minutes": 10,
+  "is_fundamental_theorem": false,
+  "summary": "Manipulate individual register bits in O(1) clock cycles using AND, OR, XOR, and bit-shift instructions, and connect bit width directly to memory addressing and alignment.",
+  "prerequisites": [],
+  "review_primer": {
+    "recap_bullets": [
+      "Bit index k in an unsigned integer represents the weight 2^k (LSB is bit 0, MSB of a 64-bit word is bit 63).",
+      "Left shifting by k (`1ULL << k`) builds a single-bit mask in one ALU cycle; AND (`&`) tests/clears, OR (`|`) sets, XOR (`^`) toggles.",
+      "Memory addresses on x86-64 are 64-bit words where low bits encode byte alignment offsets (e.g., 16-byte stack alignment requires the lowest 4 bits to be 0000)."
+    ],
+    "linked_review_nodes": [
+      {
+        "node_id": "discrete_math.multiplication_rule",
+        "why_it_matters": "Each bit position doubles the representable range via the Multiplication Rule."
+      },
+      {
+        "node_id": "computer_systems.stack_frames",
+        "why_it_matters": "Stack pointer alignment and pointer arithmetic rely directly on power-of-two bit boundaries."
+      }
+    ],
+    "warmup_template_ids": [
+      "tpl_bitwise_mask_mcq_01"
+    ]
+  },
+  "bridge_edges": [],
+  "readings_md": "Every general-purpose CPU register is a fixed-width array of flip-flops ($8, 16, 32,$ or $64$ bits). Bitwise ALU instructions operate across all bit lanes in parallel in a single clock cycle ($O(1)$).\n\n- **Set bit $k$:** `x | (1ULL << k)`\n- **Clear bit $k$:** `x & ~(1ULL << k)`\n- **Toggle bit $k$:** `x ^ (1ULL << k)`\n- **Align down to $2^a$:** `addr & ~((1ULL << a) - 1)`",
+  "real_world_examples": [
+    "Page-table entry flags (Present, Writable, No-Execute) pack hardware permissions into single bits of a 64-bit word.",
+    "Aligning stack pointers (`RSP & ~0xFULL`) enforces the 16-byte ABI invariant before SSE/AVX calls."
+  ],
+  "cpp_reference": {
+    "code": "#include <cstdint>\n\nuint64_t set_and_mask_bit(uint64_t reg, uint32_t bit_idx) {\n    const uint64_t mask = uint64_t{1} << bit_idx;\n    return reg | mask;\n}",
+    "big_o_time": "O(1)",
+    "big_o_space": "O(1)",
+    "explanation": "Compiles directly to a single SHL + OR register instruction pair with zero memory allocations or branches."
+  },
+  "systems_mapping": {
+    "primary_lens": "bit_register_viewer",
+    "secondary_lenses": [
+      "cpu_pipeline_asm"
+    ],
+    "hardware_concept": "Parallel single-cycle ALU bitwise gates (AND/OR/XOR/SHL) operating across 64-bit register lanes.",
+    "memory_or_cpu_layer": "alu_gates"
+  },
+  "template_ids": [
+    "tpl_bitwise_mask_mcq_01"
+  ]
+}

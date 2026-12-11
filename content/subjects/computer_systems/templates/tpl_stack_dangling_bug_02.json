@@ -1,0 +1,194 @@
+{
+  "template_id": "tpl_stack_dangling_bug_02",
+  "node_id": "computer_systems.stack_frames",
+  "intersection_tags": [
+    "computer_systems",
+    "operating_systems"
+  ],
+  "mode": "bug_hunt",
+  "estimated_seconds": 55,
+  "difficulty_base": 4.8,
+  "is_review_warmup_friendly": false,
+  "parameters": {
+    "seed_val": {
+      "type": "int",
+      "min": 10,
+      "max": 99
+    }
+  },
+  "prompt_markdown": "This C++20 helper initializes a local stack variable with `{{seed_val}}` and returns a pointer back to `main()`. Click the exact line that creates a **dangling pointer** to a stack frame about to be reclaimed on function epilogue.",
+  "payload": {
+    "cpp_lines": [
+      "int* make_counter(int start) {",
+      "    int count = start + {{seed_val}};",
+      "    count *= 2;",
+      "    return &count;",
+      "}"
+    ],
+    "correct_line_index": 3
+  },
+  "systems_lens_binding": {
+    "visualizer": "memory_stack_grid",
+    "mode": "static_steps",
+    "watch_variables": [
+      "count",
+      "RSP",
+      "RAX"
+    ],
+    "highlight_overflow": false,
+    "initial_snapshot": {
+      "visualizer": "memory_stack_grid",
+      "title": "Active Frame — count Lives at [RBP - 4]",
+      "step_index": 0,
+      "total_steps": 2,
+      "synced_cpp_line": 2,
+      "accent_tier": 2,
+      "zoom_level": "frame",
+      "abi": "sysv_amd64",
+      "big_o": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "ops_executed": 2,
+        "bytes_allocated": 16
+      },
+      "annotation": "While make_counter() is active, `count` occupies valid stack memory at 0x7FFFFFFFDDBC.",
+      "hardware_callout": "Address &count = 0x7FFFFFFFDDBC is valid ONLY while RSP <= 0x7FFFFFFFDDB0.",
+      "call_stack_frames": {
+        "lifecycle_stage": "active",
+        "registers": {
+          "RIP": "0x555555555214",
+          "RBP": "0x7FFFFFFFDDC0",
+          "RSP": "0x7FFFFFFFDDB0",
+          "RAX": "0x0000000000000000"
+        },
+        "frames": [
+          {
+            "fn": "main()",
+            "status": "caller_paused",
+            "rbp_addr": "0x7FFFFFFFDE00",
+            "rsp_addr": "0x7FFFFFFFDDD0",
+            "return_addr": "0x7F0000029D90",
+            "return_target_fn": "__libc_start_main",
+            "saved_rbp": "0x7FFFFFFFDE40",
+            "slots": [
+              {
+                "name": "ptr",
+                "type": "int*",
+                "offset_expr": "[RBP - 8]",
+                "addr": "0x7FFFFFFFDDF8",
+                "size_bytes": 8,
+                "raw_bytes_le": "00 00 00 00 00 00 00 00",
+                "decoded_value": "nullptr",
+                "changed": false
+              }
+            ]
+          },
+          {
+            "fn": "make_counter(int start)",
+            "status": "active_running",
+            "rbp_addr": "0x7FFFFFFFDDC0",
+            "rsp_addr": "0x7FFFFFFFDDB0",
+            "return_addr": "0x555555555240",
+            "return_target_fn": "main()",
+            "saved_rbp": "0x7FFFFFFFDE00",
+            "alignment_padding_bytes": 12,
+            "slots": [
+              {
+                "name": "count",
+                "type": "int",
+                "offset_expr": "[RBP - 4]",
+                "addr": "0x7FFFFFFFDDBC",
+                "size_bytes": 4,
+                "raw_bytes_le": "2A 00 00 00",
+                "decoded_value": "2 * (start + {{seed_val}})",
+                "changed": true,
+                "selected": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "reveal_steps": [
+      {
+        "visualizer": "memory_stack_grid",
+        "title": "Fault — Returning &count Leaves Dangling Stack Pointer",
+        "step_index": 1,
+        "total_steps": 2,
+        "synced_cpp_line": 3,
+        "accent_tier": 2,
+        "zoom_level": "frame",
+        "abi": "sysv_amd64",
+        "big_o": {
+          "time": "O(1)",
+          "space": "O(1)",
+          "ops_executed": 4,
+          "bytes_allocated": 0
+        },
+        "annotation": "Line 4 loads 0x7FFFFFFFDDBC into RAX and pops the frame. main() now holds a dangling pointer below RSP that the next function call will corrupt!",
+        "hardware_callout": "UNDEFINED BEHAVIOR: RAX points to 0x7FFFFFFFDDBC inside a freed_unzeroed stack frame.",
+        "call_stack_frames": {
+          "lifecycle_stage": "epilogue",
+          "registers": {
+            "RIP": "0x555555555240",
+            "RBP": "0x7FFFFFFFDE00",
+            "RSP": "0x7FFFFFFFDDD0",
+            "RAX": "0x7FFFFFFFDDBC (DANGLING)"
+          },
+          "frames": [
+            {
+              "fn": "main()",
+              "status": "active_running",
+              "rbp_addr": "0x7FFFFFFFDE00",
+              "rsp_addr": "0x7FFFFFFFDDD0",
+              "return_addr": "0x7F0000029D90",
+              "return_target_fn": "__libc_start_main",
+              "saved_rbp": "0x7FFFFFFFDE40",
+              "slots": [
+                {
+                  "name": "ptr",
+                  "type": "int*",
+                  "offset_expr": "[RBP - 8]",
+                  "addr": "0x7FFFFFFFDDF8",
+                  "size_bytes": 8,
+                  "raw_bytes_le": "BC DD FF FF FF 7F 00 00",
+                  "decoded_value": "0x7FFFFFFFDDBC (DANGLING!)",
+                  "points_to": "0x7FFFFFFFDDBC",
+                  "changed": true,
+                  "selected": true
+                }
+              ]
+            },
+            {
+              "fn": "make_counter() [FREED]",
+              "status": "freed_unzeroed",
+              "rbp_addr": "0x7FFFFFFFDDC0",
+              "rsp_addr": "0x7FFFFFFFDDB0",
+              "return_addr": "0x555555555240",
+              "return_target_fn": "main()",
+              "saved_rbp": "0x7FFFFFFFDE00",
+              "alignment_padding_bytes": 12,
+              "slots": [
+                {
+                  "name": "count (freed!)",
+                  "type": "int",
+                  "offset_expr": "[old RBP - 4]",
+                  "addr": "0x7FFFFFFFDDBC",
+                  "size_bytes": 4,
+                  "raw_bytes_le": "2A 00 00 00",
+                  "decoded_value": "STALE / UNSAFE",
+                  "changed": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hint_ladder": [
+    "Where in virtual memory does `int count` live—Heap or Stack?",
+    "Look at the `return` statement exporting the address of a stack-local variable."
+  ],
+  "solution_explanation_md": "Line 4 (`return &count;`) exports the address of a stack-allocated local variable. Once `make_counter()` returns, its stack frame is reclaimed (`RSP` moves above `count`), turning the returned `int*` into a dangling pointer. Return by value (`int`) or heap ownership (`std::unique_ptr<int>`) instead."
+}

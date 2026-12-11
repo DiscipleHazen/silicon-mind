@@ -1,0 +1,138 @@
+{
+  "template_id": "tpl_bitwise_mask_mcq_01",
+  "node_id": "digital_logic.bitwise_basics",
+  "intersection_tags": [
+    "digital_logic",
+    "computer_systems"
+  ],
+  "mode": "mcq",
+  "estimated_seconds": 50,
+  "difficulty_base": 3.5,
+  "is_review_warmup_friendly": true,
+  "parameters": {
+    "bit_pos": {
+      "type": "int",
+      "min": 4,
+      "max": 11
+    },
+    "mask_val": {
+      "type": "expr",
+      "formula": "pow(2, bit_pos)"
+    }
+  },
+  "prompt_markdown": "You want to **clear** bit `{{bit_pos}}` (weight $2^{{{bit_pos}}} = {{mask_val}}$) of a `uint64_t flags` register in C++20 while leaving all other 63 bits unchanged. Which single-cycle bitwise expression is guaranteed to clear only bit `{{bit_pos}}`?",
+  "payload": {
+    "options": [
+      {
+        "id": "opt_or",
+        "label": "A",
+        "text": "Bitwise OR with mask",
+        "code": "flags | (1ULL << {{bit_pos}})",
+        "feedback": "Bitwise OR forces bit {{bit_pos}} to 1 (set), rather than clearing it to 0."
+      },
+      {
+        "id": "opt_and_not",
+        "label": "B",
+        "text": "Bitwise AND with inverted mask",
+        "code": "flags & ~(1ULL << {{bit_pos}})",
+        "feedback": "Correct! ~(1ULL << {{bit_pos}}) has 0 at bit {{bit_pos}} and 1 everywhere else."
+      },
+      {
+        "id": "opt_xor",
+        "label": "C",
+        "text": "Bitwise XOR with mask",
+        "code": "flags ^ (1ULL << {{bit_pos}})",
+        "feedback": "XOR toggles bit {{bit_pos}}: if the bit was already 0, XOR accidentally sets it to 1."
+      },
+      {
+        "id": "opt_and",
+        "label": "D",
+        "text": "Bitwise AND with uninverted mask",
+        "code": "flags & (1ULL << {{bit_pos}})",
+        "feedback": "AND with an uninverted mask clears all OTHER 63 bits and keeps only bit {{bit_pos}}."
+      }
+    ],
+    "correct_index": 1
+  },
+  "systems_lens_binding": {
+    "visualizer": "bit_register_viewer",
+    "mode": "static_steps",
+    "watch_variables": [
+      "flags",
+      "mask"
+    ],
+    "highlight_overflow": false,
+    "initial_snapshot": {
+      "visualizer": "bit_register_viewer",
+      "title": "Before Clear — flags & Bit {{bit_pos}} Set",
+      "step_index": 0,
+      "total_steps": 2,
+      "synced_cpp_line": 3,
+      "accent_tier": 2,
+      "big_o": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "ops_executed": 1,
+        "bytes_allocated": 8
+      },
+      "annotation": "Initial flags register holds 0x0000000000000FFF (lower 12 bits set, including bit {{bit_pos}}).",
+      "hardware_callout": "ALU prepares inverted mask ~(1ULL << {{bit_pos}}) in a scratch register.",
+      "bit_register_viewer": {
+        "registers": [
+          {
+            "label": "RAX (flags before)",
+            "bit_width": 32,
+            "encoding": "unsigned",
+            "hex_value": "0x00000FFF",
+            "decimal_value": "4095",
+            "overflow_flag": false,
+            "highlight_bits": [
+              4,
+              5,
+              6,
+              7
+            ]
+          }
+        ]
+      }
+    },
+    "reveal_steps": [
+      {
+        "visualizer": "bit_register_viewer",
+        "title": "After ANDN — Target Bit Cleared to 0",
+        "step_index": 1,
+        "total_steps": 2,
+        "synced_cpp_line": 4,
+        "accent_tier": 2,
+        "big_o": {
+          "time": "O(1)",
+          "space": "O(1)",
+          "ops_executed": 2,
+          "bytes_allocated": 8
+        },
+        "annotation": "Executing `flags & ~(1ULL << {{bit_pos}})` zeroes the target bit in 1 ALU cycle while preserving every other lane.",
+        "hardware_callout": "On x86-64 BMI1 CPUs, `~mask & flags` fuses into a single `ANDN` instruction.",
+        "bit_register_viewer": {
+          "registers": [
+            {
+              "label": "RAX (flags after clear)",
+              "bit_width": 32,
+              "encoding": "unsigned",
+              "hex_value": "0x00000F7F",
+              "decimal_value": "3967",
+              "overflow_flag": false,
+              "highlight_bits": [
+                7
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hint_ladder": [
+    "To preserve untouched bits under AND (`&`), their mask bits must be 1.",
+    "Invert `1ULL << {{bit_pos}}` with `~` so only bit {{bit_pos}} becomes 0."
+  ],
+  "solution_explanation_md": "`~(1ULL << {{bit_pos}})` builds a 64-bit mask of all `1`s except a `0` at bit `{{bit_pos}}`. ANDing with `flags` unconditionally clears bit `{{bit_pos}}` in $O(1)$ without touching any other bit."
+}

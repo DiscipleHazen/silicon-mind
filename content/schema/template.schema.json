@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siliconmind.local/schema/template.schema.json",
+  "title": "Silicon Mind Parameterized Problem Template",
+  "type": "object",
+  "required": [
+    "template_id",
+    "node_id",
+    "intersection_tags",
+    "mode",
+    "estimated_seconds",
+    "difficulty_base",
+    "parameters",
+    "prompt_markdown",
+    "payload",
+    "systems_lens_binding",
+    "hint_ladder",
+    "solution_explanation_md"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "template_id": {
+      "type": "string",
+      "pattern": "^tpl_[a-z0-9_]+$"
+    },
+    "node_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+    },
+    "intersection_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "cpp_code",
+        "math_input",
+        "mcq",
+        "visual_interact",
+        "parsons",
+        "memory_trace",
+        "bug_hunt",
+        "bottleneck_match",
+        "param_tune"
+      ]
+    },
+    "estimated_seconds": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 900
+    },
+    "difficulty_base": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 10.0
+    },
+    "is_review_warmup_friendly": {
+      "type": "boolean",
+      "default": false
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "int",
+              "float",
+              "choice",
+              "expr"
+            ]
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "choices": {
+            "type": "array"
+          },
+          "formula": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "prompt_markdown": {
+      "type": "string",
+      "minLength": 10
+    },
+    "payload": {
+      "type": "object"
+    },
+    "systems_lens_binding": {
+      "type": "object",
+      "required": [
+        "visualizer",
+        "mode"
+      ],
+      "properties": {
+        "visualizer": {
+          "type": "string",
+          "enum": [
+            "memory_stack_grid",
+            "bit_register_viewer",
+            "cpu_pipeline_asm",
+            "big_o_plotter",
+            "graph_tree_canvas",
+            "math_vector_plane"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "static_steps",
+            "parametric_generator",
+            "sandbox_live_trace"
+          ]
+        },
+        "initial_snapshot": {
+          "type": "object"
+        },
+        "reveal_steps": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "watch_variables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "highlight_overflow": {
+          "type": "boolean"
+        }
+      }
+    },
+    "hint_ladder": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 5
+      },
+      "minItems": 1
+    },
+    "solution_explanation_md": {
+      "type": "string",
+      "minLength": 10
+    }
+  }
+}

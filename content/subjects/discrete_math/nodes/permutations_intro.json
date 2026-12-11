@@ -1,0 +1,63 @@
+{
+  "id": "discrete_math.permutations_intro",
+  "title": "Permutations & 64-Bit Integer Ceilings",
+  "subject": "discrete_math",
+  "tier": 1,
+  "granularity": "atomic",
+  "estimated_study_minutes": 10,
+  "is_fundamental_theorem": false,
+  "summary": "Count ordered selections P(n, r) = n! / (n - r)! and see how factorial growth collides directly with 64-bit hardware registers and recursive stack depth in C++.",
+  "prerequisites": [
+    "discrete_math.multiplication_rule"
+  ],
+  "review_primer": {
+    "recap_bullets": [
+      "Multiplication Rule: If stage 1 has a choices and stage 2 has b independent choices, total outcomes = a * b.",
+      "Without replacement: Each chosen item shrinks the remaining pool by 1 (n, n-1, n-2, ...).",
+      "Unsigned 64-bit integers (uint64_t) max out at 2^64 - 1 (~1.844 x 10^19) before wrapping modulo 2^64."
+    ],
+    "linked_review_nodes": [
+      {
+        "node_id": "discrete_math.multiplication_rule",
+        "why_it_matters": "Permutations are the Multiplication Rule applied across shrinking pools."
+      },
+      {
+        "node_id": "digital_logic.bitwise_basics",
+        "why_it_matters": "Explains why 64 bits can only represent up to 20! without overflowing."
+      }
+    ],
+    "warmup_template_ids": []
+  },
+  "bridge_edges": [
+    {
+      "target": "computer_systems.stack_frames",
+      "relation": "Iterative O(1) space vs recursive factorial call-stack growth"
+    },
+    {
+      "target": "cs_theory_algorithms.backtracking_complexity",
+      "relation": "O(n!) state-space explosion in permutation backtracking"
+    }
+  ],
+  "real_world_examples": [
+    "Brute-forcing ordered PINs or cryptographic key schedules without repeated symbols.",
+    "Evaluating every possible delivery route order in a Travelling Salesperson instance."
+  ],
+  "cpp_reference": {
+    "code": "#include <cstdint>\n\nuint64_t perm_iterative(uint64_t n, uint64_t r) {\n    uint64_t acc = 1;\n    for (uint64_t i = 0; i < r; ++i) {\n        acc *= (n - i);\n    }\n    return acc;\n}",
+    "big_o_time": "O(r)",
+    "big_o_space": "O(1)",
+    "explanation": "Multiplying downward from n for r steps avoids computing full n! first, keeping intermediate values smaller and using constant stack space\u2014yet values above 20! still wrap a 64-bit register."
+  },
+  "systems_mapping": {
+    "primary_lens": "bit_register_viewer",
+    "secondary_lenses": [
+      "memory_stack_grid",
+      "big_o_plotter"
+    ],
+    "hardware_concept": "64-bit unsigned integer carry-out wraparound at 21! inside a general-purpose CPU register (RAX).",
+    "memory_or_cpu_layer": "registers"
+  },
+  "template_ids": [
+    "tpl_perm_overflow_hunt_02"
+  ]
+}

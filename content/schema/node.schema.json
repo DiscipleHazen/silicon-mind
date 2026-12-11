@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siliconmind.local/schema/node.schema.json",
+  "title": "Silicon Mind Curriculum Node",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "subject",
+    "tier",
+    "granularity",
+    "is_fundamental_theorem",
+    "summary",
+    "prerequisites",
+    "review_primer",
+    "bridge_edges",
+    "cpp_reference",
+    "systems_mapping",
+    "template_ids"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "subject": {
+      "type": "string",
+      "enum": [
+        "first_order_logic",
+        "philosophy_epistemology",
+        "philosophy_computation",
+        "algebra_cs_physics",
+        "discrete_math",
+        "linear_algebra",
+        "calculus",
+        "probability_theory",
+        "digital_logic",
+        "computer_systems",
+        "numerical_analysis",
+        "operating_systems",
+        "automata_compilers",
+        "concurrency_parallel",
+        "cs_theory_algorithms",
+        "computational_math",
+        "statistics",
+        "information_theory",
+        "kolmogorov_complexity",
+        "physics",
+        "computer_graphics",
+        "graphics_engines"
+      ]
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "granularity": {
+      "type": "string",
+      "enum": [
+        "atomic",
+        "theorem_capstone",
+        "bridge_synthesis"
+      ]
+    },
+    "estimated_study_minutes": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 45,
+      "default": 10
+    },
+    "is_fundamental_theorem": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+      }
+    },
+    "review_primer": {
+      "type": "object",
+      "required": [
+        "recap_bullets",
+        "linked_review_nodes",
+        "warmup_template_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recap_bullets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 5
+          },
+          "minItems": 1,
+          "maxItems": 6
+        },
+        "linked_review_nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "node_id",
+              "why_it_matters"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "node_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+              },
+              "why_it_matters": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "warmup_template_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bridge_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "target",
+          "relation"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+          },
+          "relation": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "readings_md": {
+      "type": "string"
+    },
+    "real_world_examples": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cpp_reference": {
+      "type": "object",
+      "required": [
+        "code",
+        "big_o_time",
+        "big_o_space",
+        "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 10
+        },
+        "big_o_time": {
+          "type": "string"
+        },
+        "big_o_space": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "systems_mapping": {
+      "type": "object",
+      "required": [
+        "primary_lens",
+        "hardware_concept",
+        "memory_or_cpu_layer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "primary_lens": {
+          "type": "string",
+          "enum": [
+            "memory_stack_grid",
+            "bit_register_viewer",
+            "cpu_pipeline_asm",
+            "big_o_plotter",
+            "graph_tree_canvas",
+            "math_vector_plane"
+          ]
+        },
+        "secondary_lenses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "memory_stack_grid",
+              "bit_register_viewer",
+              "cpu_pipeline_asm",
+              "big_o_plotter",
+              "graph_tree_canvas",
+              "math_vector_plane"
+            ]
+          }
+        },
+        "hardware_concept": {
+          "type": "string",
+          "minLength": 10
+        },
+        "memory_or_cpu_layer": {
+          "type": "string",
+          "enum": [
+            "registers",
+            "l1_l2_cache",
+            "stack",
+            "heap",
+            "virtual_memory",
+            "os_kernel",
+            "alu_gates",
+            "gpu_pipeline",
+            "instruction_pipeline",
+            "binary_size"
+          ]
+        }
+      }
+    },
+    "template_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      },
+      "minItems": 1
+    }
+  }
+}

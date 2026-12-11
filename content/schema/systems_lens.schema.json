@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siliconmind.local/schema/systems_lens.schema.json",
+  "title": "Silicon Mind Universal Systems Lens Snapshot (v2 \u2014 Volumetric 3D VMEM, Call Frames & Bytes)",
+  "type": "object",
+  "required": [
+    "visualizer",
+    "title",
+    "step_index",
+    "total_steps",
+    "big_o",
+    "annotation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "visualizer": {
+      "type": "string",
+      "enum": [
+        "memory_stack_grid",
+        "bit_register_viewer",
+        "cpu_pipeline_asm",
+        "big_o_plotter",
+        "graph_tree_canvas",
+        "math_vector_plane"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "step_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_steps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "synced_cpp_line": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "accent_tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "zoom_level": {
+      "type": "string",
+      "enum": [
+        "vmem",
+        "frame",
+        "bytes"
+      ],
+      "description": "Default 3D Silicon Viewport semantic zoom level for this step."
+    },
+    "abi": {
+      "type": "string",
+      "enum": [
+        "sysv_amd64",
+        "win64"
+      ],
+      "description": "Calling convention reflected by argument registers and optional 32-byte Win64 shadow space."
+    },
+    "big_o": {
+      "type": "object",
+      "required": [
+        "time",
+        "space"
+      ],
+      "properties": {
+        "time": {
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "ops_executed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes_allocated": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "annotation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "hardware_callout": {
+      "type": "string"
+    },
+    "process_vmem": {
+      "type": "object",
+      "description": "Zoom Level 1 (1 VMEM): Complete 64-bit process virtual memory blade tower + handle-to-payload arcs.",
+      "properties": {
+        "wx_enforced": {
+          "type": "boolean",
+          "default": true
+        },
+        "aslr_enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "permissions"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "kernel",
+                  "stack",
+                  "mmap",
+                  "heap",
+                  "bss",
+                  "data",
+                  "rodata",
+                  "text",
+                  "null_guard"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "permissions": {
+                "type": "string",
+                "enum": [
+                  "Ring 0",
+                  "RW-",
+                  "R--",
+                  "R-X",
+                  "---",
+                  "Varies"
+                ]
+              },
+              "growth_direction": {
+                "type": "string",
+                "enum": [
+                  "down",
+                  "up",
+                  "fixed"
+                ]
+              },
+              "addr_range": {
+                "type": "string"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "slide_out": {
+                "type": "boolean"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "pointer_arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from_segment",
+              "to_segment",
+              "label"
+            ],
+            "properties": {
+              "from_segment": {
+                "type": "string"
+              },
+              "from_symbol": {
+                "type": "string"
+              },
+              "to_segment": {
+                "type": "string"
+              },
+              "to_addr": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "dangling": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "call_stack_frames": {
+      "type": "object",
+      "description": "Zoom Level 2 (2 FRAME) & Level 3 (3 BYTES): 64-bit call frame anatomy, frame-pointer chain, and contiguous memory slots.",
+      "properties": {
+        "lifecycle_stage": {
+          "type": "string",
+          "enum": [
+            "prologue",
+            "active",
+            "epilogue"
+          ]
+        },
+        "registers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "fn",
+              "status",
+              "slots"
+            ],
+            "properties": {
+              "fn": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "caller_paused",
+                  "active_running",
+                  "freed_unzeroed"
+                ]
+              },
+              "rbp_addr": {
+                "type": "string"
+              },
+              "rsp_addr": {
+                "type": "string"
+              },
+              "return_addr": {
+                "type": "string"
+              },
+              "return_target_fn": {
+                "type": "string"
+              },
+              "saved_rbp": {
+                "type": "string"
+              },
+              "shadow_space_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "alignment_padding_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "saved_regs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "type",
+                    "addr",
+                    "size_bytes"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "offset_expr": {
+                      "type": "string"
+                    },
+                    "addr": {
+                      "type": "string"
+                    },
+                    "size_bytes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "raw_bytes_le": {
+                      "type": "string"
+                    },
+                    "decoded_value": {
+                      "type": "string"
+                    },
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "selected": {
+                      "type": "boolean"
+                    },
+                    "points_to": {
+                      "type": "string"
+                    },
+                    "contiguous_elements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "index",
+                          "addr",
+                          "raw_bytes_le",
+                          "decoded_value"
+                        ],
+                        "properties": {
+                          "index": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "addr": {
+                            "type": "string"
+                          },
+                          "raw_bytes_le": {
+                            "type": "string"
+                          },
+                          "decoded_value": {
+                            "type": "string"
+                          },
+                          "changed": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "memory_stack_grid": {
+      "type": "object"
+    },
+    "bit_register_viewer": {
+      "type": "object"
+    },
+    "cpu_pipeline_asm": {
+      "type": "object"
+    },
+    "big_o_plotter": {
+      "type": "object"
+    },
+    "graph_tree_canvas": {
+      "type": "object"
+    },
+    "math_vector_plane": {
+      "type": "object"
+    }
+  }
+}
